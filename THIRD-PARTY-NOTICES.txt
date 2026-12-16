@@ -1,4 +1,4 @@
-Frost RU for GP-5 | FX87 R8 and Remote 0.8.0
+Frost RU for GP-5 | FX87 R8 (limin) and Remote 0.8.0
 Independent community project. No vendor affiliation or endorsement.
 
 Original Black Pill Guitar Fx algorithms (IDs 68-72):
@@ -118,7 +118,9 @@ SOFTWARE.
 
 ## Black Pill Guitar Fx — STM Punk
 
-Original algorithms for chorus, flanger, vibrato, tremolo and delay (effect IDs 68–72) by **[STM Punk](https://boosty.to/stm_punk)**, Black Pill Guitar Fx for STM32, module `Fx.c` (2026). Adapted for the 44.1 kHz GP-5 DSP in `effects/blackpill/blackpill.c`. The same adaptation is included in the prepared DSP source tree. This credit covers those five algorithms only. No separate redistribution license for these files was found in the project materials. The MIT notices for Frost and OpenGP5 do not establish licensing terms for other parties' contributions.
+Original algorithms for chorus, flanger, vibrato, tremolo and delay (effect IDs 68–72) by **[STM Punk](https://boosty.to/stm_punk)**, Black Pill Guitar Fx for STM32, module `Fx.c` (2026). Adapted for the 44.1 kHz GP-5 DSP in `effects/blackpill/blackpill.c`. The same adaptation is included in the prepared DSP source tree. This credit covers those five algorithms only. STM Punk gave permission to publish the port and compiled firmware in this project. No general license for downstream reuse of these algorithms has been agreed. The MIT notices for Frost and OpenGP5 do not establish licensing terms for other parties' contributions.
+
+[STM32 project on Boosty, 5 May 2026](https://boosty.to/stm_punk/posts/7ba13f01-e894-4727-9c26-3b80702811eb) · [STM Punk on YouTube](https://www.youtube.com/@STM-punk)
 
 ------------------------------------------------------------------------
 Frost-FX87/web/flasher/LICENSE-OpenGP5

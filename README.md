@@ -1,18 +1,18 @@
-# Frost RU для Valeton GP-5
+# Frost RU для Valeton GP-5 · limin
 
 Русский интерфейс, 87 эффектов, до девяти блоков в цепочке и управление с Android по Bluetooth MIDI. Сборка FX87 основана на [Frost v0.2.1](https://github.com/freelender/frost-gp5/tree/v0.2.1) и [OpenGP5](https://github.com/OpenGP5/OpenGP5). Это независимый экспериментальный проект сообщества.
 
-## Скачать
+## Скачать FX87 R8 · limin
 
 | Что установлено сейчас | Какой файл нужен | Что он обновляет |
 | --- | --- | --- |
-| Заводская прошивка или FX84 | [FX87 R8 · полный BIN](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/releases/download/FX87-R8/Frost-RU-FX87-R8-full.bin) | DSP, данные DSP и контроллер |
-| Полная FX87 с прежним контроллером | [FX87 R8 · только контроллер](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/releases/download/FX87-R8/Frost-RU-FX87-R8-controller.bin) | Только приложение контроллера, раздел 0x62 |
+| Заводская прошивка или FX84 | [FX87 R8 · полный BIN](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/releases/download/FX87-R8-limin/Frost-RU-FX87-R8-full-limin.bin) | DSP, данные DSP и контроллер |
+| Полная FX87 с прежним контроллером | [FX87 R8 · только контроллер](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/releases/download/FX87-R8-limin/Frost-RU-FX87-R8-controller-limin.bin) | Только приложение контроллера, раздел 0x62 |
 | FX87 RU R8 | [Frost Remote 0.8.0 · APK](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/releases/download/Remote-0.8.0/Frost-Remote-0.8.0.apk) | Приложение для Android 6.0 и новее |
 
-**Выбери один BIN.** Полный образ уже включает R8. Вариант «только контроллер» рассчитан на DSP FX87. Если на педали уже стоит FX87 RU R8, для работы с телефоном достаточно APK.
+**Выбери один BIN.** Полный образ уже включает R8. Вариант «только контроллер» рассчитан на DSP FX87. Если на педали уже стоит FX87 RU R8, повторная прошивка не нужна. Файлы с пометкой `limin` побайтно совпадают с [предыдущим выпуском FX87 R8](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/releases/tag/FX87-R8). Для управления с телефона достаточно APK.
 
-[Релиз прошивки](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/releases/tag/FX87-R8) · [Релиз приложения](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/releases/tag/Remote-0.8.0) · [Контрольные суммы SHA-256](SHA256SUMS) · [Авторы и лицензии](CREDITS.md)
+[Релиз FX87 R8 · limin](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/releases/tag/FX87-R8-limin) · [Релиз приложения](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/releases/tag/Remote-0.8.0) · [Контрольные суммы SHA-256](SHA256SUMS) · [Авторы и лицензии](CREDITS.md)
 
 ## Установка и восстановление
 
@@ -33,7 +33,9 @@
 
 ## Автор эффектов Black Pill
 
-Автор исходных алгоритмов **Black Pill Guitar Fx** — [STM Punk](https://boosty.to/stm_punk). Из проекта для STM32 адаптированы пять эффектов для GP-5. Номера совпадают с идентификаторами в прошивке.
+[STM Punk](https://boosty.to/stm_punk) написал исходные алгоритмы **Black Pill Guitar Fx** для STM32. В сборку **limin** для GP-5 вошли пять адаптированных эффектов.
+
+[Публикация автора с исходниками на Boosty от 5 мая 2026 года](https://boosty.to/stm_punk/posts/7ba13f01-e894-4727-9c26-3b80702811eb) · [Канал STM Punk на YouTube](https://www.youtube.com/@STM-punk)
 
 | ID | На педали | Эффект |
 | --- | --- | --- |

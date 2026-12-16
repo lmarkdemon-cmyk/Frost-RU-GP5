@@ -2,7 +2,7 @@
 
 ## Проверка опубликованных файлов
 
-В корне проекта выполни `python verify.py` для проверки исходных файлов и каталогов. Для сверки релизов положи оба файла BIN, APK и один экземпляр THIRD-PARTY-NOTICES.txt в один каталог. Выполни `python verify.py путь_к_каталогу`. Скрипт работает локально, проверяет SHA-256 и сверяет раздел контроллера в двух образах. Для отдельного релиза достаточно собственного файла SHA256SUMS из Assets.
+В корне проекта выполни `python verify.py` для проверки исходных файлов и каталогов. Для совместной проверки скачай оба BIN с пометкой `limin` и `THIRD-PARTY-NOTICES.txt` из [релиза прошивки](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/releases/tag/FX87-R8-limin). Положи их вместе с [APK версии 0.8.0](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/releases/download/Remote-0.8.0/Frost-Remote-0.8.0.apk) в один каталог. Выполни `python verify.py путь_к_каталогу`. Скрипт работает локально, проверяет SHA-256 и сверяет раздел контроллера в двух образах. Для отдельного релиза достаточно собственного файла SHA256SUMS из Assets.
 
 ## GP-5
 
@@ -11,8 +11,8 @@
 ```sh
 bash release/setup-toolchain.sh
 mkdir -p build
-bash platform/build_firmware.sh frost build/Frost-RU-FX87-R8-full.bin
-python3 tools/gp5tool.py check build/Frost-RU-FX87-R8-full.bin
+bash platform/build_firmware.sh frost build/Frost-RU-FX87-R8-full-limin.bin
+python3 tools/gp5tool.py check build/Frost-RU-FX87-R8-full-limin.bin
 ```
 
 Для релиза полная прошивка собрана из двух сохранённых разделов FX87 и проверенного приложения R8. Состав полного файла — 0x63, 0x67, 0x62. Отдельный файл контроллера содержит только 0x62. Побайтовая воспроизводимость при независимой сборке на другом компьютере не проверялась.
