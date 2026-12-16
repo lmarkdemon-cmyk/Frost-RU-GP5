@@ -1,0 +1,52 @@
+#include "library_host.c"
+#include "sl100_reference.h"
+static FrostInstance ne_instance;
+static FrostDelay ne_delay;
+API void ne_reset(unsigned type)
+{frost_instance_init_workspace(&ne_instance,type,frost_type_is_delay(type)?&ne_delay:0);}
+/* beta.14 stereo: output mode / fold rule, and a render that returns left and
+ * right (mid +/- side) in 64-sample blocks like the pedal. */
+/* beta.14: SL-100 settled block kernel in 64-sample blocks (compare with ne_render). */
+API void ne_render_sl100_block(const float *x,float *y,unsigned n)
+{unsigned i;for(i=0;i<n;i+=64u){unsigned m=n-i<64u?n-i:64u;frost_sl100_block(&ne_instance.state,x+i,y+i,m,ne_instance.current,0);}}
+API void ne_render_sl100_chunked(const float *x,float *y,unsigned n,unsigned chunk)
+{unsigned i;if(!chunk)return;for(i=0;i<n;i+=chunk){unsigned m=n-i<chunk?n-i:chunk;frost_sl100_block(&ne_instance.state,x+i,y+i,m,ne_instance.current,0);}}
+API void ne_render_sl100_reference(const float *x,float *y,unsigned n)
+{unsigned i;for(i=0;i<n;++i)y[i]=sl100_reference_sample(&ne_instance.state.sl100,x[i],ne_instance.current);}
+API void ne_head_clip_pair(float *x,float bias)
+{frost_head_clip2b(x,x+1,bias,216.0f*bias/(27.0f+9.0f*bias*bias),frost_soft_clip(bias));}
+/* x = {previous input, u, v}: the lead ADAA pair (cb as in the head's block setup). */
+API void ne_head_adaa_pair(float *x,float bias)
+{float a=0.0f,b=0.0f,l=0.0f;frost_head_adaa2(&a,&b,&l,bias,0.0f);frost_head_adaa2(x+1,x+2,x,bias,a);}
+API void ne_render_amphead_chunked(const float *x,float *y,unsigned n,unsigned chunk)
+{unsigned i;if(!chunk)return;for(i=0;i<n;i+=chunk){unsigned m=n-i<chunk?n-i:chunk;frost_amphead_block(&ne_instance.state.amphead,x+i,y+i,m,ne_instance.current,0);}}
+API void ne_stereo(unsigned output,unsigned route_ok){frost_stereo_output=output;frost_side_route_ok=route_ok;}
+API void ne_render_stereo(const float *x,float *l,float *r,unsigned n)
+{
+    const FrostEffect *d=frost_effect_find(ne_instance.type);unsigned i,k;
+    for(i=0;i<n;i+=FROST_SIDE_BLOCK){
+        unsigned m=n-i<FROST_SIDE_BLOCK?n-i:FROST_SIDE_BLOCK;
+        frost_side_begin();
+        for(k=0;k<m;++k){float y=d->sample(&ne_instance.state,x[i+k],ne_instance.current);l[i+k]=r[i+k]=y;}
+        if(frost_side_used)for(k=0;k<m;++k){l[i+k]+=frost_side[k];r[i+k]-=frost_side[k];}
+    }
+}
+API int ne_set(unsigned p,float v)
+{const FrostEffect *d=frost_effect_find(ne_instance.type);if(!d || p>=d->parameter_count || v<d->parameters[p].minimum || v>d->parameters[p].maximum)return 0;
+ ne_instance.current[p]=v;return 1;}
+API void ne_render(const float *x,float *y,unsigned n)
+{const FrostEffect *d=frost_effect_find(ne_instance.type);unsigned i;for(i=0;i<n;++i)y[i]=d->sample(&ne_instance.state,x[i],ne_instance.current);}
+/* effects/wah: the expression pedal position (0 = none, else 1 + MIDI value) and the
+ * settled block entry in 64-sample blocks, as on the pedal. */
+API void ne_expression(unsigned q){frost_expression_q=q;}
+API void ne_render_wah_block(const float *x,float *y,unsigned n)
+{unsigned i;for(i=0;i<n;i+=64u){unsigned m=n-i<64u?n-i:64u;frost_wah_block(&ne_instance.state,x+i,y+i,m,ne_instance.current,0);}}
+/* effects/tape_sat: the settled block entry in 64-sample blocks, as on the pedal. */
+API void ne_render_tapesat_block(const float *x,float *y,unsigned n)
+{unsigned i;for(i=0;i<n;i+=64u){unsigned m=n-i<64u?n-i:64u;frost_tapesat_block(&ne_instance.state,x+i,y+i,m,ne_instance.current,0);}}
+/* effects/freeze: the settled block entry in 64-sample blocks, as on the pedal. */
+API void ne_render_freeze_block(const float *x,float *y,unsigned n)
+{unsigned i;for(i=0;i<n;i+=64u){unsigned m=n-i<64u?n-i:64u;frost_freeze_block(&ne_instance.state,x+i,y+i,m,ne_instance.current,0);}}
+/* effects/shimmer: the settled block entry in 64-sample blocks, as on the pedal. */
+API void ne_render_shimmer_block(const float *x,float *y,unsigned n)
+{unsigned i;for(i=0;i<n;i+=64u){unsigned m=n-i<64u?n-i:64u;frost_shimmer_block(&ne_instance.state,x+i,y+i,m,ne_instance.current,0);}}

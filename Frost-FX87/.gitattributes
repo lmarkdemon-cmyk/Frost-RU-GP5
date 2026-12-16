@@ -1,0 +1,17 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.png binary
+# Preserve the build inputs hashed by platform-fx87/frost-input.json.
+effects/**/README.md -text !eol whitespace=cr-at-eol
+effects/**/effect.json -text !eol whitespace=cr-at-eol
+effects/openfx/*-LICENSE.txt text eol=lf
+effects/openfx/openfx.h -text !eol whitespace=cr-at-eol
+effects/openfx/pack.h -text !eol whitespace=cr-at-eol
+firmware/**/*.inc -text !eol whitespace=cr-at-eol
+tests/fixtures/diagnostic-ui-reference.json -text !eol whitespace=cr-at-eol
+web/effects.json -text !eol whitespace=cr-at-eol
+# Keep generated drawing fragments byte-for-byte, including their final empty line.
+assets/branding/*.inc text eol=lf whitespace=-blank-at-eof

@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+out/
+fw-build/
+node_modules/
+*.keystore
+*.jks
+*.frostbackup
+.env
+Frost-Remote-FX87/dist/
+platform-fx87/build/
+*.class
+Frost-Remote-FX87/test/observed.json
