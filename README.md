@@ -2,6 +2,11 @@
 
 Русский интерфейс, 87 эффектов, до девяти блоков в цепочке и управление с Android по Bluetooth MIDI. Сборка FX87 основана на [Frost v0.2.1](https://github.com/freelender/frost-gp5/tree/v0.2.1) и [OpenGP5](https://github.com/OpenGP5/OpenGP5). Это независимый экспериментальный проект сообщества.
 
+<p align="center">
+  <a href="docs/assets/gp5-boot.gif"><img src="docs/assets/gp5-boot.gif" width="320" height="160" alt="Анимированная заставка Frost RU при включении GP-5"></a><br>
+  <em>Заставка GP-5 · 78 кадров · 3,12 с</em>
+</p>
+
 ## Скачать FX87 R8 · limin
 
 | Что установлено сейчас | Какой файл нужен | Что он обновляет |
