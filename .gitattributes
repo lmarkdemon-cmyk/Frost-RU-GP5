@@ -3,3 +3,5 @@ Frost-Remote-FX87/assets/** text eol=lf
 Frost-Remote-FX87/assets/Frost-LICENSE.txt -text whitespace=cr-at-eol
 Frost-Remote-FX87/assets/*.json -text !eol whitespace=cr-at-eol
 platform-fx87/platform/dsp/link.ld -text whitespace=cr-at-eol
+tools/gp5-recovery/START.cmd text eol=crlf
+docs/downloads/*.zip binary
