@@ -10,14 +10,18 @@ sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'tests')]
 from host import build
 import settings_nav
 DIGI,TREM,GREEN=17,27,9
-CHAIN,TUNER=0,14
+CHAIN,STOMP,TUNER=0,13,14
 YELLOW=0x01000000|32|(26<<8)
 BLUE=0x01000000|5|(20<<8)|(32<<16)
 class TapTempoTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.c=ct.CDLL(str(build(ROOT/('build/tap_tempo.dll' if os.name=='nt' else 'build/tap_tempo.so'),ROOT/'tests/slot_editor_host.c',includes=[ROOT/'tests/stubs'])))
-    def setUp(self):self.c.ge_init();self.settle();self.c.ge_tap_tempo(1)   # 32u: OFF by default
+    def setUp(self):
+        c=self.c;c.ge_init();self.settle()
+        c.ge_long_press();settings_nav.set_value(c,settings_nav.HOME,2);settings_nav.leave(c);self.settle()
+        self.assertEqual(c.ge_view(),STOMP)
+        c.ge_tap_tempo(1)
     def settle(self,n=150):
         for _ in range(n):self.c.ge_pump(1);self.c.ge_tick_draw()
     def put(self,slot,type):
@@ -31,7 +35,7 @@ class TapTempoTests(unittest.TestCase):
     def test_taps_set_the_delay_time_and_hold_switches_the_block(self):
         c=self.c;self.put(4,DIGI);on=c.ge_enabled(4)
         self.press(500);self.settle(5)
-        self.assertEqual(c.ge_tap_mode(),1);self.assertEqual(c.ge_view(),CHAIN)       # first tap: overlay, no tuner
+        self.assertEqual(c.ge_tap_mode(),1);self.assertEqual(c.ge_view(),STOMP)       # first tap: overlay, no tuner
         self.assertEqual(c.ge_enabled(4),on)                                            # a tap does not switch it
         for _ in range(4):self.press(500)
         self.settle(20);self.assertEqual(c.ge_value(4,2),500)                           # TIME = one quarter at 120 BPM
@@ -39,7 +43,7 @@ class TapTempoTests(unittest.TestCase):
         c.ge_tap_note(1);self.press(500);self.settle(20);self.assertEqual(c.ge_value(4,2),375)   # dotted eighth
         c.ge_advance(2600);c.ge_tick_draw();self.assertEqual(c.ge_tap_mode(),0)       # overlay times out
         self.hold();self.settle(20)
-        self.assertEqual(c.ge_enabled(4),1-on);self.assertEqual(c.ge_view(),CHAIN)    # hold = on/off, never the tuner
+        self.assertEqual(c.ge_enabled(4),1-on);self.assertEqual(c.ge_view(),STOMP)    # hold = on/off, never the tuner
         self.assertEqual(c.ge_tap_mode(),0);self.assertEqual(c.ge_value(4,2),375)      # the release after a hold is no tap
         self.hold();self.settle(20);self.assertEqual(c.ge_enabled(4),on)
     def test_outlier_restarts_and_slow_taps_reset(self):

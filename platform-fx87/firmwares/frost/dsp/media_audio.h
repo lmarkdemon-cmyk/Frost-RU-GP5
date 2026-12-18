@@ -1,4 +1,11 @@
 #include "firmware/protocol/media_audio.h"
+/* Both detectors supply bounded, nonnegative magnitudes. Saturate peaks
+ * above unity without changing the audio or the diagnostic clip counters. */
+static inline uint16_t frost_media_level(float peak)
+{
+    return peak>=1.0f?32768u:(uint16_t)(peak*32768.0f+0.5f);
+}
+
 /* Called after the finished stereo chain and before the listening master.
  * USB words use staging buffers outside the SPI DMA frames. The next early
  * IR exchange carries this recording block; playback was snapshotted before
@@ -30,5 +37,13 @@ FROST_LARGE_ONLY __attribute__((noinline)) static void frost_media_output(const 
     s->usb_direct_gain=target;
     /* Fail the whole recording block closed, just as the line output does. */
     if(line_output.flags)for(i=0;i<GP5_BLOCK;++i)FROST_MEDIA_RECORD[i]=0;
+    /* The existing stereo peak detector sees playback and the VOL ramp.
+     * Publish the pair only after this block is final, including hard mutes. */
+    float previous_output_peak=frost_output_meter.peak;
+    frost_output_meter.peak=0.0f;
     frost_line_render(&line_output,&frost_output_meter,lmix,rmix,out_left,out_right,GP5_BLOCK,requested);
+    s->level_in=frost_media_level(s->level_dry);
+    s->level_out=line_output.flags?0u:frost_media_level(frost_output_meter.peak);
+    s->level_clips=line_output.flags?0u:s->level_collect;
+    if(previous_output_peak>frost_output_meter.peak)frost_output_meter.peak=previous_output_peak;
 }

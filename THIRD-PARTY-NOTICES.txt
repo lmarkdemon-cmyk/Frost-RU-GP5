@@ -1,4 +1,4 @@
-Frost RU for GP-5 | FX87 R8 (limin) and Remote 0.8.0
+Frost RU for GP-5 | FX87 R14 (limin) and Remote 1.2.1
 Independent community project. No vendor affiliation or endorsement.
 
 Original Black Pill Guitar Fx algorithms (IDs 68-72):

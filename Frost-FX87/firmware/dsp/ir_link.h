@@ -68,6 +68,11 @@ typedef struct {
      * age; on a bad frame after >= 64 good ones: header (block, previous block total, good run) and
      * up to 6 entries {why<<24 | lag<<16 | (tag - expected)&0xffff, age | (block total>>12)<<20}. */
     uint32_t why,why_lag,why_tag,why_age,cap_n,cap[15];
+#ifdef FROST_USB_AUDIO
+    float level_dry;                     /* current block, after input gain */
+    uint16_t level_in,level_out;         /* last completed block, unsigned Q15 */
+    uint16_t level_collect,level_clips; /* current block and last published slot mask */
+#endif
 } FrostIrlState;
 
 #ifdef FROST_USB_AUDIO
@@ -340,8 +345,18 @@ FROST_AUDIO_RAM void frost_irl_send(void)
     if(!FROST_IRL_ASSETS_BUSY && (s->dirty || FROST_IRL_READY(s->ready,0)!=s->version[0] || FROST_IRL_READY(s->ready,1)!=s->version[1] || !(s->block&15u)))frost_irl_side(t);
     else t[FROST_IRL_W_SIDE]=0;
     t[FROST_IRL_W_MAGIC]=(int32_t)FROST_IRL_MAGIC_D;
+#ifdef FROST_USB_AUDIO
+    /* The IR exchange can start during the chain. Both peaks therefore
+     * describe the previous block, just like the USB recording below. */
+    t[FROST_IRL_W_SIDE]=(int32_t)((uint32_t)t[FROST_IRL_W_SIDE]|FROST_IRL_CLIP_MARK|
+                                  ((uint32_t)s->level_clips<<FROST_IRL_CLIP_SHIFT));
+    t[FROST_IRL_W_FLAGS]=(int32_t)((frost_ir_remote&1u)|FROST_IRL_LEVEL_MARK|
+                                  ((s->written&3u)<<8)|((uint32_t)s->level_in<<16));
+    t[FROST_IRL_W_VERSIONS]=(int32_t)(s->version[0]|(s->version[1]<<8)|((uint32_t)s->level_out<<16));
+#else
     t[FROST_IRL_W_FLAGS]=(int32_t)((frost_ir_remote&1u)|(s->written<<8));
     t[FROST_IRL_W_VERSIONS]=(int32_t)(s->version[0]|(s->version[1]<<8));
+#endif
     t[FROST_IRL_W_INFO]=(int32_t)(s->cyc_prev>s->cyc_max?s->cyc_prev:s->cyc_max);
 #ifdef FROST_USB_AUDIO
     /* Recording prepared after the previous chain block: one extra block of
@@ -401,6 +416,9 @@ FROST_AUDIO_RAM void frost_irl_block_begin(void)
     FrostIrlState *s=FROST_IRL;unsigned i;uint32_t t0=FROST_IRL_CLOCK();
     s->t_begin=t0;frost_ir_remote_cycles=0;
     ++s->block;s->checked=0;s->written=0;s->expect=0;
+#ifdef FROST_USB_AUDIO
+    s->level_collect=0;
+#endif
     /* A dedicated silent commit block does not run any IR instances. Treat
      * it like bypass here so its exchange never slips to block_end between
      * two early exchanges (preset and upload-bypass transitions both use it). */

@@ -107,6 +107,7 @@ class Link {
         byte[] b=wire.accept(packet);
         if(b==null||b.length<3||Wire.u(b[1])!=expected)return;
         if(expected==20&&b.length>=4&&Wire.u(b[3])!=slot)return;
+        if(expected==28&&!Telemetry.Levels.matches(slot,b))return;
         h.removeCallbacks(timeout);expected=-1;writes.clear();ui.reply(b);
     });}
     boolean idle(){return ready&&expected<0;}
@@ -120,7 +121,8 @@ class Link {
         if(!idle())return;
         expected=data[1];slot=data.length>2?data[2]:-1;
         writes.clear();wire.reset();writes.addAll(Wire.packets((int)SystemClock.elapsedRealtime(),data));
-        timer(expected==1||expected==3||expected==4||expected==28?1250:4200);sendNext();
+        timer(expected==28&&(slot==Telemetry.Levels.MODE||slot==Telemetry.Levels.BLOCKS)?500:
+            expected==1||expected==3||expected==4||expected==28?1250:4200);sendNext();
     }
     private void sendNext(){
         if(!active||!ready||writes.isEmpty())return;

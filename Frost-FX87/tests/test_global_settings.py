@@ -117,7 +117,7 @@ class GlobalSettingsTests(unittest.TestCase):
         self.assertEqual(c.ge_dsp_global(1),1)
         self.open_settings();self.set_value(CAB,1);self.leave();self.blocks(8);self.settle();self.blocks(8)
         self.assertEqual(c.ge_dsp_global(1),0)
-    def test_preset_view_para_and_foot_step_through_stored_presets(self):
+    def test_preset_view_para_navigates_and_empty_ctl_does_not_advance(self):
         c=self.lib
         vals={}
         for i,v in ((2,1200),(5,1500),(9,1900)):
@@ -125,7 +125,9 @@ class GlobalSettingsTests(unittest.TestCase):
         self.assertEqual(len(set(vals.values())),3)
         self.open_settings();self.set_value(HOME,1);self.leave();self.assertEqual(c.ge_view(),PHOME);self.assertEqual(c.ge_paint(),0)
         self.assertEqual(c.ge_current_preset(),9)                               # the last saved
-        c.ge_foot();self.settle();self.assertEqual(c.ge_current_preset(),2)     # wraps 10 -> 3
+        c.ge_foot();self.settle();self.assertEqual(c.ge_current_preset(),9)
+        self.assertEqual(c.ge_actual_value(1,0),vals[9])
+        c.ge_turn(1);self.settle();self.assertEqual(c.ge_current_preset(),2)     # wraps 10 -> 3
         self.assertEqual(c.ge_actual_value(1,0),vals[2])
         c.ge_turn(1);self.settle();self.assertEqual(c.ge_current_preset(),5);self.assertEqual(c.ge_actual_value(1,0),vals[5])
         c.ge_turn(-1);self.settle();self.assertEqual(c.ge_current_preset(),2);self.assertEqual(c.ge_paint(),0)
@@ -164,7 +166,7 @@ class GlobalSettingsTests(unittest.TestCase):
     def test_release_version_is_complete_and_fits_settings_row(self):
         c=self.lib;c.ge_firmware_text.restype=ct.c_char_p
         label=c.ge_firmware_text().decode()
-        self.assertEqual(label,'0.2.0')
+        self.assertEqual(label,'0.2.1')
         self.assertGreaterEqual(153-6*len(label),15+6*len('VERSION')+6)
         self.open_settings();self.go_row(VERSION);self.assertEqual(c.ge_paint(),0)
     def test_output_eq_clamps_persists_and_reconciles_to_dsp(self):

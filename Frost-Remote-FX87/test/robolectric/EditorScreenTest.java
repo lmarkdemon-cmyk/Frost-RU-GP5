@@ -22,6 +22,27 @@ public class EditorScreenTest {
     }
     return null;
  }
+ static void openMore(MainActivity a,String text){
+    find(a.nav,"Ещё").performClick();
+    assertTrue(a.menu.isShowing());
+    View entry=find(a.menu.getWindow().getDecorView(),text);
+    assertNotNull(entry);entry.performClick();
+ }
+ @Test public void visibleSlotsAndDial(){
+    try(ActivityController<MainActivity> life=Robolectric.buildActivity(MainActivity.class).setup()){
+        MainActivity a=life.get();a.demo();
+        int w=a.dp(360),h=a.dp(700);
+        a.root.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));
+        a.root.layout(0,0,w,h);
+        View card=(View)find(a.body,"BLEND").getParent();
+        assertTrue(card.getHeight()>=a.dp(48));
+        find(a.body,"Цепочка").performClick();assertTrue(a.foldedChain);
+        find(a.body,"Цепочка").performClick();assertFalse(a.foldedChain);
+        find(a.nav,"Тюнер").performClick();assertTrue(a.tunerPage);
+        a.leaveTuner(false);assertFalse(a.tunerPage);
+    }
+ }
  @Test public void layout() throws Exception {
     try(ActivityController<MainActivity> life=Robolectric.buildActivity(MainActivity.class).setup()){
       MainActivity a=life.get();
@@ -52,8 +73,7 @@ public class EditorScreenTest {
       Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
       assertFalse(p.write.isEnabled());
       p.profiles();assertTrue(ShadowAlertDialog.getLatestAlertDialog().isShowing());ShadowAlertDialog.getLatestAlertDialog().dismiss();
-      p.window.dismiss();Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();a.demo();assertNotNull(find(a.body,"Chocolate Plus"));
-      find(a.body,"Chocolate Plus").performClick();
+      p.window.dismiss();Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();a.demo();openMore(a,"Chocolate Plus");
       a.chocolate.window.dismiss();assertTrue(a.demo);
     }
  }
@@ -61,17 +81,17 @@ public class EditorScreenTest {
  @Test public void chainSceneAndBrowser(){
     try(ActivityController<MainActivity> life=Robolectric.buildActivity(MainActivity.class).setup()){
       MainActivity a=life.get();a.demo();
-      find(a.body,"Цепочка и CTL").performClick();
+      find(a.body,"Порядок и CTL").performClick();
       Deck d=(Deck)a.extra;assertNotNull(find(d.content,"Перетащи"));
       d.ctl=1;d.move(0,1);d.applyChain(true);
       assertEquals(1,a.demoCtl);assertFalse(a.enabled[0]);assertEquals(0,a.order[1]);
       Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
-      find(a.body,"Сцены и TAP").performClick();
+      find(a.nav,"Сцены").performClick();
       d=(Deck)a.extra;assertNotNull(find(d.content,"Журнал MIDI"));
       assertEquals(1,d.state.ctl);
       d.applyScene(2);assertFalse(a.enabled[1]);assertTrue(a.enabled[0]);
       Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
-      find(a.body,"Пресеты").performClick();d=(Deck)a.extra;
+      find(a.nav,"Пресеты").performClick();d=(Deck)a.extra;
       assertEquals(59,d.list[59].id);assertNotNull(find(d.content,"60   "));
       d.close();
     }
@@ -143,25 +163,25 @@ public class EditorScreenTest {
     try(ActivityController<MainActivity> life=Robolectric.buildActivity(MainActivity.class).setup()){
         MainActivity a=life.get();
         a.link=new HostLink(a,bridge);a.opened();advance(30);assertFalse(a.busy);assertEquals(4,a.presets.preset);
-        find(a.body,"Пресеты").performClick();advance(50);
+        find(a.nav,"Пресеты").performClick();advance(50);
         Deck d=(Deck)a.extra;
         assertNotNull(d.info.getText().toString(),d.list[59]);assertTrue(d.list[4].used);d.close();advance(10);
-        find(a.body,"Цепочка и CTL").performClick();advance(50);
+        find(a.body,"Порядок и CTL").performClick();advance(50);
         d=(Deck)a.extra;
         assertNotNull(d.state);int first=a.order[0],bit=1<<first;
         d.move(0,1);d.ctl=bit;find(d.footer,"Применить порядок").performClick();
         advance(650);assertNull(d.info.getText().toString(),a.extra);assertEquals(first,a.order[1]);
-        find(a.body,"Сцены и TAP").performClick();advance(20);
+        find(a.nav,"Сцены").performClick();advance(20);
         d=(Deck)a.extra;assertEquals(bit,d.state.ctl);
         find(d.content,"Общий байпас").performClick();advance(20);
         assertTrue(d.state.bypass);find(d.content,"Вернуть звук").performClick();advance(20);
         assertFalse(d.state.bypass);
         d.applyScene(2);advance(600);assertTrue(a.enabled[first]);assertFalse(a.enabled[a.order[0]]);
-        find(a.body,"Пресеты").performClick();advance(30);d=(Deck)a.extra;
+        find(a.nav,"Пресеты").performClick();advance(30);d=(Deck)a.extra;
         d.save(d.list[4],false);
         ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();advance(750);
         assertNull(d.info.getText().toString(),a.extra);
-        find(a.body,"Память и копии").performClick();advance(20);Vault v=(Vault)a.extra;
+        openMore(a,"Память и копии");advance(20);Vault v=(Vault)a.extra;
         v.browse(1);advance(100);assertNotNull(v.info.getText().toString(),find(v.content,"63   "));
         v.browse(2);advance(100);assertNotNull(v.info.getText().toString(),find(v.content,"42   "));
         R8.Block[][] snap=new R8.Block[1][];
@@ -179,7 +199,7 @@ public class EditorScreenTest {
            v.applyCab(irSlot,1,R8.word(cab.data,1044));advance(15);
            ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();advance(1000);
            assertNull(v.info.getText().toString(),a.extra);
-           find(a.body,"Память и копии").performClick();advance(35);
+           openMore(a,"Память и копии");advance(35);
            Vault picker=(Vault)a.extra;
            assertEquals(1,picker.state.cab[irSlot]);picker.applyCab(irSlot,0,0);advance(15);
            ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();advance(1000);

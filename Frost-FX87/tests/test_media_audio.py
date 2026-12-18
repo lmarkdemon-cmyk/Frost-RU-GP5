@@ -31,6 +31,17 @@ class MediaIrLinkTests(ir_tests.IrLinkTests):
         self.assertGreater(c.ln_media_blocks(),before+20)
         self.assertEqual(c.ln_stat(15),lost)
         self.assertEqual(c.ln_flash_state(3),controls)
+    def test_peak_pairs_cross_real_media_frames_with_usb_and_ir(self):
+        c=self.setup();self.run_blocks([],blocks=700)
+        c.ln_media_play(0x44445555)
+        c.ln_media_level_pair(16384,32768)
+        self.run_blocks([],blocks=25)
+        self.assertEqual(c.ln_media_levels(35),(1<<16)|(120<<8)|108)
+        self.assertEqual(c.ln_media_received(63),0x44445555)
+        c.ln_media_level_pair(3277,0)
+        self.run_blocks([],blocks=25)
+        self.assertEqual(c.ln_media_levels(35),(1<<16)|80)
+        self.assertEqual(c.ln_media_levels(300),0)
     def test_usb_payload_crosses_shared_frame_in_order_and_bad_frame_is_silent(self):
         c=self.setup();c.ln_media_play(0xc0002000);c.ln_media_record.restype=ct.c_uint;c.ln_media_received.restype=ct.c_uint
         self.run_blocks([],blocks=700)
@@ -51,9 +62,81 @@ class MediaOutputTests(unittest.TestCase):
         except subprocess.CalledProcessError as exc:raise RuntimeError(exc.stderr) from exc
         cls.c.media_render.argtypes=[ct.c_float,ct.c_float,ct.c_uint,ct.c_uint,ct.c_uint,ct.c_uint]
         cls.c.media_recorded.restype=ct.c_uint
+        cls.c.media_probe_block.argtypes=[ct.c_int32,ct.c_float,ct.c_uint]
+        cls.c.media_sent_flags.restype=cls.c.media_sent_versions.restype=ct.c_uint
+        cls.c.media_input_peak.restype=ct.c_uint
+        cls.c.media_output_peak.restype=ct.c_float
+        cls.c.media_sent_side.restype=ct.c_uint
+        cls.c.media_clip_stereo.argtypes=[ct.c_float,ct.c_float]
+    def test_post_slot_clips_reordered_last_frame_and_cabinet_override(self):
+        c=self.c
+        self.assertEqual(c.media_clip_route(),1)
+        def block(sample,bypass=0):
+            c.media_clip_block(sample,bypass)
+            word=c.media_sent_side()
+            self.assertEqual((word>>25)&63,0x2d)
+            self.assertEqual(c.line_value(1),0)
+            return (word>>16)&511
+        self.assertEqual(block(1<<29),0)  # previous completed block, not current
+        self.assertEqual(block(-(1<<30)),1<<8)
+        self.assertEqual(block((1<<29)-64),(1<<8)|(1<<6))
+        self.assertEqual(block(-(1<<29)),0)
+        self.assertEqual(block(1<<30,1),1<<8)
+        self.assertEqual(block(0),0)
+        self.assertEqual(block(0),0)
+    def test_stereo_slot_checks_either_channel(self):
+        c=self.c
+        self.assertEqual(c.media_clip_route(),1)
+        for m,s in ((.5,.5),(.5,-.5),(-.5,.5),(-.5,-.5),(0.,-1.1)):
+            self.assertEqual(c.media_clip_stereo(m,s),1<<8)
+        self.assertEqual(c.media_clip_stereo(-.49,.5),0)
     def setUp(self):self.c.line_init()
     def render(self,l=.25,r=-.5,play=0,off=0,valid=1,volume=65536,n=1):
         for _ in range(n):self.c.media_render(l,r,play,off,valid,volume)
+    def levels(self):
+        return self.c.media_sent_flags()>>16,self.c.media_sent_versions()>>16
+    def test_levels_pair_the_same_completed_block_without_resetting_diagnostics(self):
+        c=self.c;c.media_probe_init(32768)
+        c.media_probe_block(-2**31,.5,32768)
+        self.assertEqual(self.levels(),(0,0))
+        self.assertEqual(c.media_sent_flags()&0xffff,0xb5)  # marked, remote, no IR streams
+        self.assertEqual(c.media_sent_versions()&0xffff,0x0101)
+        self.assertEqual(c.line_sample(31),-7*2**27)
+        c.media_probe_block(2**29,.5,32768)
+        self.assertEqual(self.levels(),(28672,14336))  # smoothed input gain .875, VOL .5
+        c.media_probe_block(0,.5,32768)
+        self.assertEqual(self.levels(),(6400,3200))   # smoothed gain .78125
+        c.media_probe_block(0,.5,32768)
+        self.assertEqual(self.levels(),(0,0))
+        self.assertEqual(c.media_input_peak(),2**31)   # lifetime raw Q31
+        self.assertEqual(c.media_output_peak(),.4375)
+    def test_levels_include_playback_louder_channel_and_actual_volume_ramp(self):
+        c=self.c;c.media_probe_init(32768)
+        self.render(l=.25,r=-.5,play=0xe0000000,volume=32768)
+        c.media_probe_block(0,1,32768)
+        self.assertEqual(self.levels(),(0,12288))  # R: (-.5 - .25) * .5
+        self.render(l=.75,r=-.25,play=0x2000,volume=32768)
+        c.media_probe_block(0,1,32768)
+        self.assertEqual(self.levels(),(0,16384))  # L: (.75 + .25) * .5
+        c.media_probe_init(0)
+        self.render(l=.25,r=-.5,volume=65536)
+        c.media_probe_block(0,1,65536)
+        self.assertEqual(self.levels(),(0,64))     # final VOL only 256/65536
+    def test_levels_saturate_at_unity_and_clear_on_mute_and_fault(self):
+        c=self.c;c.media_probe_init(0)
+        c.media_probe_block(2**31-1,3,0)
+        c.media_probe_block(0,1,0)
+        self.assertEqual(self.levels(),(32768,0))
+        c.media_probe_init(65536)
+        self.render(l=-4,r=.25)
+        c.media_probe_block(0,1,65536)
+        self.assertEqual(self.levels(),(0,32768))
+        self.assertEqual(c.media_output_peak(),4)
+        self.assertGreater(c.line_value(4),0)  # rails retained in diagnostics
+        self.render(l=float('nan'),play=0x7fff)
+        c.media_probe_block(0,1,65536)
+        self.assertNotEqual(c.line_value(1),0)
+        self.assertEqual(self.levels(),(0,0))
     def test_recording_does_not_modify_an_inflight_dma_frame(self):
         self.c.media_dma_word.restype=ct.c_uint
         self.c.media_dma_sentinel();self.render()

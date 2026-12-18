@@ -21,6 +21,10 @@
 #ifdef FROST_IR_LINK
 #include "ir_link.h"
 #endif
+#if (defined(FROST_IR_LINK) && defined(FROST_USB_AUDIO)) || defined(FROST_TEST_LEVELS)
+#define FROST_LEVELS 1
+#include "levels.h"
+#endif
 #ifdef FROST_DSP_USAGE
 #include "dsp_usage.h"
 static FrostDSPUsage dsp_usage;
@@ -112,6 +116,9 @@ static void midi_init(void);
 static void midi_boot(void);
 static unsigned home_view(void){return globals.home==HOME_SETLIST?SETLIST_HOME:globals.home==HOME_PRESET?PRESET_HOME:globals.home==HOME_STOMP?STOMP:CHAIN;}
 static int is_home_view(unsigned v){return v==CHAIN || v==PRESET_HOME || v==STOMP || v==SETLIST_HOME;}
+/* Use the visible screen, including the temporary chain opened with PARA.
+ * Only STOMP follows the saved footswitch preference. */
+static int foot_uses_ctl(unsigned v){return v==PRESET_HOME || (v==STOMP && globals.footswitch_ctl);}
 static unsigned preset_choice,preset_action;
 static void preset_label(unsigned i,char out[24]);
 static unsigned selected,view,parameter,choice,changed,generation,draw_generation,band;
@@ -138,7 +145,7 @@ static const char *ui(const char *key)
 void frost_render_dsp_usage(void)
 {
     char value[12];frost_dsp_usage_text(&dsp_usage,value);
-    rect(108,0,48,12,BG);text(155-(int)(length(value)*6u-1u),3,value,INK);
+    rect(108,2,48,10,BG);text(155-(int)(length(value)*6u-1u),3,value,INK);
 }
 #endif
 #ifdef FROST_BOOT_SPLASH
@@ -150,7 +157,7 @@ static unsigned picker_count(unsigned category)
 {return (unsigned)(frost_picker_start[category+1]-frost_picker_start[category]);}
 static unsigned picker_type(unsigned category,unsigned index)
 {return frost_picker_types[frost_picker_start[category]+index];}
-/* Model-specific footswitch modes are explicit parameters of the selected
+/* On STOMP, model-specific footswitch modes are parameters of the selected
  * block: DD-3 FOOT=HOLD (momentary HOLD) and VB-2 MODE=UNLATCH (enabled only
  * while held). FREEZE FOOT=LATCH (3): a tap toggles its HOLD and a hold still
  * opens the tuner; FOOT=MOMENT (4): HOLD is on while the footswitch is down.
@@ -328,8 +335,71 @@ static void fcm_model_label(char out[24],int index)
 }
 /* Font scaled by an integer factor (5x7 glyphs, 6-pixel advance). */
 #include "chain_view.h"   /* text_big, text_bold, rounded blocks, SIGNAL CHAIN views */
+#ifdef FROST_LEVELS
+static unsigned lcd_clips;
+#else
+#define lcd_clips 0u
+#endif
+/* Name the earliest marked position in signal order, even if it is off-page.
+ * Leave the CTL boxes, selection frame, page dots and meter guides intact. */
+static void render_clip_footer(void)
+{
+    unsigned pos;
+    for(pos=0;pos<FROST_SLOT_COUNT;++pos){
+        unsigned slot=editor.order[pos];
+        if(lcd_clips&(1u<<slot)){
+            char tag[3]={(char)('1'+pos),'.',0};
+            int y=view==CHAIN?71:70;
+            round_fill(3,y,36,79-y,2,CHAIN_CLIP_RED);
+            text_bold(7,71,"CLIP",INK);
+            text_bold(45,71,tag,INK);
+            text_bold(62,71,frost_control_find(editor.types[slot])->short_name,INK);
+            break;
+        }
+    }
+}
 static void text_center(int y,const char *str,uint16_t color,int scale)
 {text_big((160-(int)length(str)*6*scale+scale)/2,y,str,color,scale);}
+/* PRESET: the mask uses stable slot IDs. Show the same short names and colours
+ * as CHAIN, in signal order. The position strip disambiguates repeated models. */
+static unsigned preset_ctl_draw(void)
+{
+    uint8_t slots[FROST_SLOT_COUNT];
+    unsigned pos,count=0,rows,cols,i;
+    if(!editor.ready || preset_client.state || recall_pending || !ctl_mask)return 0;
+    for(pos=0;pos<FROST_SLOT_COUNT;++pos){
+        unsigned slot=editor.order[pos];
+        if((ctl_mask&(1u<<slot)) && editor.types[slot]!=FROST_EMPTY &&
+           editor.types[slot]==ctl_types[slot])slots[count++]=(uint8_t)slot;
+    }
+    if(!count)return 0;
+    text(155-9*FROST_SLOT_COUNT-21,3,"CTL",MUTED);
+    for(pos=0,i=0;pos<FROST_SLOT_COUNT;++pos){
+        int x=155-9*(int)(FROST_SLOT_COUNT-pos);
+        if(i<count && editor.order[pos]==slots[i]){
+            char digit[2]={(char)('1'+pos),0};
+            text(x+3,3,digit,effect_color(editor.types[slots[i]]));
+            ++i;
+        }else rect(x+3,6,5,1,CHAIN_DOT);
+    }
+    rows=(count+2u)/3u;
+    cols=(count+rows-1u)/rows;
+    for(i=0;i<count;++i){
+        unsigned slot=slots[i],type=editor.types[slot],on=editor.desired_enabled[slot];
+        const char *name=frost_control_find(type)->short_name;
+        int n=(int)length(name),col=(int)(i%cols),row=(int)(i/cols);
+        int in_row=(int)(count-i)+col;
+        int w=cols==1?80:cols==2?64:51,h=rows==1?15:11,gap=cols==3?2:4;
+        int x,y=69-h-12*((int)rows-1-row);
+        uint16_t color=effect_color(type);
+        if(in_row>(int)cols)in_row=(int)cols;
+        x=(160-in_row*(w+gap)+gap)/2+col*(w+gap);
+        round_box(x,y,w,h,3,on?color:BG,color);
+        if(n*7<=w-3)text_bold(x+(w-n*7+1)/2,y+(h-7)/2,name,on?BG:MUTED);
+        else text(x+(w-n*6+1)/2,y+(h-7)/2,name,on?BG:MUTED);
+    }
+    return rows;
+}
 static void settings_value(unsigned row,char out[24])
 {
     char *q=out;unsigned n;
@@ -377,10 +447,11 @@ static void render_stage2b(const char *message)
             if(i==settings_pos){rect(3,y-2,154,11,SELECTION);text(5,y,">",FOCUS);}
             if(e>=SE_AUDIO){text(15,y,ui(menus[e-SE_AUDIO]),INK);text(147,y,">",INK);continue;}
             text(15,y,ui(labels[e]),INK);settings_value(e,value);
-            const char *shown=e==SET_FIRMWARE?"FX87 RU R8":ui(value);
+            const char *shown=e==SET_FIRMWARE?"FX87 RU R14":ui(value);
             text(153-(int)length(shown)*6,y,shown,i==settings_pos && view==SETTINGS_VALUE?FOCUS:INK);
         }
         text(5,72,message?message:entry>=SE_AUDIO?ui("PRESS TO OPEN"):entry==SET_SETLIST_HOLD?ui("SETLIST VIEW ONLY"):
+             entry==SET_FOOTSWITCH?ui("STOMP VIEW ONLY"):
              entry==SET_TAP_TARGET?(tap_target_now()?ui("TAP SETS EVERY TEMPO FX"):ui("TAP SETS SELECTED FX")):
              entry==SET_BACK?(settings_menu==SM_TOP?ui("PRESS TO SAVE AND EXIT"):ui("PRESS TO GO BACK")):"",INK);
     }else if(view==SETTINGS_CONFIRM){
@@ -392,20 +463,27 @@ static void render_stage2b(const char *message)
         text(15,40,ui("CANCEL"),INK);text(15,51,factory?(factory_stage?ui("YES: ERASE ALL"):ui("YES")):ui("YES: RESET"),INK);
         text(5,72,message?message:factory?ui("CANNOT BE UNDONE"):ui("PRESETS ARE KEPT"),INK);
     }else if(view==PRESET_HOME){
-        char num[8]="PRESET ";char name[17];unsigned n;
+        char num[8]="PRESET ";char name[17];unsigned n,rows=preset_ctl_draw();
+        int bottom=rows==3?34:rows==2?46:rows==1?54:68;
         if(current_preset<FROST_PRESETS && store_preset(current_preset)){
             num[0]=(char)('0'+(current_preset+1)/10);num[1]=(char)('0'+(current_preset+1)%10);num[2]=0;
             text(5,3,num,FOCUS);text(23,3,changed?"*":"",INK);
             store_preset_name(current_preset,name);
             for(n=0;name[n];++n){char c=name[n];if(c>='a' && c<='z')c=(char)(c-32);if(!((c>='A' && c<='Z') || (c>='0' && c<='9') || c==' ' || c=='-' || c=='.' || c=='/' || c==':' || c=='+'))c='*';name[n]=c;}
-            if(n<=8)text_center(24,name,INK,3);
-            else if(n<=13)text_center(28,name,INK,2);
-            else {char a[14],b[14];unsigned k=13,m;while(k && name[k]!=' ')--k;if(!k)k=13;
+            if(n<=13){
+                int scale=n<=8 && rows!=3?3:2;
+                text_center((12+bottom-7*scale)/2,name,INK,scale);
+            }else if(rows==3){
+                text_bold((161-(int)n*7)/2,19,name,INK);
+            }else {char a[14],b[14];unsigned k=13,m;
+                int y=(12+bottom-30)/2;
+                while(k && name[k]!=' ')--k;if(!k || n-k>14)k=13;
                 for(m=0;m<k;++m)a[m]=name[m];a[m]=0;
                 {unsigned j=k+(name[k]==' ');for(m=0;name[j] && m<13;++m,++j)b[m]=name[j];b[m]=0;}
-                text_center(18,a,INK,2);text_center(38,b,INK,2);}
-        }else {text(5,3,ui("PRESETS"),FOCUS);text_center(28,ui("NO PRESET"),WIRE,2);}
-        text(5,72,message?message:ui("PARA / FOOT: NEXT PRESET"),INK);
+                text_center(y,a,INK,2);text_center(y+16,b,INK,2);}
+        }else {text(5,3,ui("PRESETS"),FOCUS);text_center((12+bottom-14)/2,ui("NO PRESET"),WIRE,2);}
+        if(lcd_clips && !message)render_clip_footer();
+        else text(5,71,message?message:(rows?ui("PARA: PRESET  FOOT: CTL"):ui("PARA: PRESET  CTL: EMPTY")),INK);
     }else if(view==SETLIST_HOME){
         char name[24],pos[16],*q;uint32_t song=setlist_song(set_order),part=setlist_part(set_order,set_part);
         setlist_name(set_addr?set_addr+8u:0,name);text(5,3,name[0]?name:ui("SETLIST"),FOCUS);
@@ -416,7 +494,7 @@ static void render_stage2b(const char *message)
             q=number(pos,set_order+1u);*q++='/';q=number(q,set_count);*q=0;text(155-(int)length(pos)*6,3,pos,WIRE);
         }else if(setlist_updating()){text_center(26,ui("UPDATING"),FOCUS,2);text_center(48,ui("PLEASE WAIT"),INK,1);}
         else {text_center(26,ui("NO SETLIST"),WIRE,2);text_center(48,ui("ADD SONGS ON WEBSITE"),INK,1);}
-        text(5,72,message?message:set_error?ui("PRESET MISSING / LOAD FAIL"):set_pending?ui("LOADING / WAIT"):ui("TAP NEXT / PARA SONG"),INK);
+        text(5,71,message?message:set_error?ui("PRESET MISSING / LOAD FAIL"):set_pending?ui("LOADING / WAIT"):ui("TAP NEXT / PARA SONG"),INK);
     }else if(view==TUNER){
         static const char *const names[12]={"C","C","D","D","E","F","F","G","G","A","A","B"};
         static const unsigned sharp[12]={0,1,0,1,0,0,1,0,1,0,1,0};
@@ -468,7 +546,7 @@ static void render_stage2b(const char *message)
             text_center(top,d->short_name,editor.types[selected]==FROST_EMPTY?WIRE:on?BG:MUTED,scale);
             {char nm[27];const char *title=ui(d->name);unsigned k;for(k=0;title[k] && k<26;++k)nm[k]=title[k];nm[k]=0;text_center(top+7*scale+6,nm,on && editor.types[selected]!=FROST_EMPTY?BG:MUTED,1);}
         }
-        text(5,72,message?message:(globals.footswitch_ctl?ui("PARA: FX  FOOT: CTL"):ui("PARA: FX  FOOT: BYPASS")),INK);
+        text(5,71,message?message:(globals.footswitch_ctl?ui("PARA: FX  FOOT: CTL"):ui("PARA: FX  FOOT: BYPASS")),INK);
     }
 }
 /* The website's looper on the screen: the mode, the state in large letters, the loop's progress, track and section. */
@@ -503,6 +581,36 @@ static void render_popup(void)
     rect(8,20,144,40,FOCUS);rect(10,22,140,36,BG);
     text(80-(int)length(title)*3,29,title,FOCUS);text(80-(int)length(hint)*3,43,hint,INK);
 }
+#ifdef FROST_LEVELS
+/* Meter codes are half dB above -60 dBFS. Keep the same rounding as
+ * Remote and put the guide dots one row inside the LCD, off the bars. */
+#define LEVEL_WIDTH(code) (((code)*160u+60u)/120u)
+static void render_levels(unsigned send)
+{
+    unsigned channel,x;
+    levels.dirty=0;
+    if(!is_home_view(view) || loop_shown() || popup_kind || tap_mode)return;
+    for(channel=0;channel<2u;++channel){
+        unsigned y=channel?79u:0u,width=LEVEL_WIDTH(levels.code[channel]);
+        /* Recommended peaks: in -18..-9, out -12..-6 dBFS. */
+        unsigned gy=channel?78u:1u,left=LEVEL_WIDTH(channel?96u:84u),right=LEVEL_WIDTH(channel?108u:102u);
+        uint16_t *guide=framebuffer+gy*160u,mark=levels.valid?COLOR(255,255,255):BG;
+        uint16_t *row=framebuffer+y*160u;
+        /* Only transmit the guides on signal acquisition or timeout. */
+        if(guide[left]!=mark || guide[right]!=mark){
+            guide[left]=guide[right]=mark;
+            if(send)gp5_blit(left,gy,right-left+1u,1,guide+left);
+        }
+        /* Code 71 (-24.5) is the last blue step. Code 72 starts green. */
+        for(x=0;x<160u;++x)
+            row[x]=!levels.valid?BG:x>=width?COLOR(24,40,60):
+                x<LEVEL_WIDTH(71u)?COLOR(56,152,255):x<LEVEL_WIDTH(96u)?COLOR(32,240,128):
+                x<LEVEL_WIDTH(114u)?COLOR(255,184,32):COLOR(255,48,64);
+        if(send)gp5_blit(0,y,160,1,row);
+    }
+}
+#undef LEVEL_WIDTH
+#endif
 static void render(void)
 {
     const FrostControlEffect *e=frost_control_find(editor.types[selected]);
@@ -527,8 +635,9 @@ static void render(void)
         text(119,3,count,INK);
 #endif
         {FrostChainShow v;v.types=editor.types;v.enabled=editor.desired_enabled;v.order=editor.order;v.count=FROST_SLOT_COUNT;v.selected=selected;
-         chain_view_draw(&v,globals.chain_size);}
-        if(message || globals.chain_size!=FROST_CHAIN_LARGE)text(5,72,message?message:ui(e->name),INK);
+         v.clips=lcd_clips;chain_view_draw(&v,globals.chain_size);}
+        if(lcd_clips && !message)render_clip_footer();
+        else if(message || globals.chain_size!=FROST_CHAIN_LARGE)text(5,71,message?message:ui(e->name),INK);
     }else if(view==TYPE_CATEGORY || view==TYPE_MODEL){
         unsigned count=view==TYPE_CATEGORY?FROST_CATEGORIES:picker_count(pick_category);
         unsigned cursor=view==TYPE_CATEGORY?pick_category:pick_model,first=cursor>=4?cursor-3:0;
@@ -619,9 +728,74 @@ static void render(void)
             kind==ROW_TYPE?ui(frost_category_names[frost_type_category(editor.types[selected])]):ui("PARA: SELECT / EDIT"),INK);
     }
 }
+/* A DSP revision counts edits even if they cancel out. Compare the settled
+ * editor with what loading the stored preset would restore. Keep a separate
+ * copy: load_words can already contain an unsuccessful or pending recall.
+ * Only re-read flash when the preset or the storage epoch changes. */
+static struct {
+    unsigned preset,epoch,ctl;
+    uint16_t cab[2];
+    uint32_t words[FROST_PRESET_COMPACT_WORDS];
+} saved_sound;
+
+static int saved_sound_read(void)
+{
+    uint8_t rec[FROST_PST_BYTES];
+    uint32_t addr=store_preset(current_preset);
+    unsigned i,offset;
+    saved_sound.preset=current_preset;
+    saved_sound.epoch=files_epoch;
+    saved_sound.words[0]=0;
+    if(!addr)return 0;
+    for(i=0;i<FROST_PST_BYTES;++i)rec[i]=FROST_FILE_AT(addr)[i];
+    if(!store_record_to_words(rec,saved_sound.words))return 0;
+    saved_sound.ctl=store_rec_ctl(rec)&((1u<<FROST_SLOT_COUNT)-1u);
+    offset=store_rec_refs(rec);
+    for(i=0;i<2;++i){
+        unsigned ref=rec[offset+2*i]|(rec[offset+2*i+1]<<8);
+        saved_sound.cab[i]=(uint16_t)(ref<FROST_IR_SLOTS?ref+1u:0u);
+    }
+    return 1;
+}
+
+static void refresh_preset_edits(void)
+{
+    const uint32_t *w=saved_sound.words;
+    unsigned i,j,cab=0;
+    ctl_sync();
+    if(!changed || current_preset>=FROST_PRESETS || recall_pending || preset_client.state ||
+       capture_client.state || !editor_editable(&editor) || editor_pending(&editor))return;
+    if(saved_sound.preset!=current_preset || saved_sound.epoch!=files_epoch){
+        if(!saved_sound_read())return;
+    }
+    if(!w[0] || editor.pre!=w[2])return;
+    for(i=0;i<FROST_SLOT_COUNT;++i){
+        unsigned type=editor.types[i];
+        const FrostControlEffect *d;
+        if(type!=w[FROST_PW_TYPES+i] || editor.order[i]!=w[FROST_PW_ORDER+i])return;
+        if(type==FROST_EMPTY)continue;
+        if(((ctl_mask^saved_sound.ctl)&(1u<<i)) || editor.desired_enabled[i]!=w[FROST_PW_ENABLED+i])return;
+        if(type==FROST_IR){
+            if(cab>=2u || ir_file_client.types[i]!=type || ir_cabs[i]!=saved_sound.cab[cab])return;
+            ++cab;
+        }
+        d=frost_control_find(type);
+        for(j=0;j<d->count;++j){
+            unsigned k=j<3u?FROST_PW_PARAMS+3u*i+j:FROST_PW_IR+5u*i+j-3u;
+            if(editor.desired[i][j]!=w[k])return;
+        }
+    }
+    changed=0;
+    ++generation;
+}
 void fw_init(void)
 {
+#ifdef FROST_LEVELS
+    frost_levels_init(gp5_ms());
+    lcd_clips=0;
+#endif
     midi_boot();
+    saved_sound.preset=FROST_PRESETS;
 #ifdef FROST_FACTORY_PRESETS
     factory_error=factory_checked=0;
 #endif
@@ -696,9 +870,9 @@ unsigned fw_active(void)
 {
     unsigned on=editor.desired_enabled[selected],slot=tap_mode?tap_slot:selected,beat;uint32_t now;
     if(loop_state){now=gp5_ms();if((uint32_t)(now-loop_state_ms)<FROST_LOOP_KEEP_MS)return loop_light(now);loop_state=0;}
-    if(globals.footswitch_ctl && (view==CHAIN || view==STOMP)){unsigned i;on=0;
+    if(foot_uses_ctl(view)){unsigned i;on=0;
         for(i=0;i<FROST_SLOT_COUNT;++i)if((ctl_mask&(1u<<i)) && editor.types[i]!=FROST_EMPTY && editor.desired_enabled[i])on=1;return led_colour(on);}
-    if(foot_mode()>=3u)on=on && foot_parameter(selected,FROST_FREEZE,0)==1;
+    if(view==STOMP && foot_mode()>=3u)on=on && foot_parameter(selected,FROST_FREEZE,0)==1;
     if(!tap_tempo_on())return led_colour(on);                          /* 32u: TAP TEMPO OFF = the usual light */
     if(!globals.tempo_light || !(tap_mode || (on && (view==CHAIN || view==STOMP))))return tap_mode?FROST_LED_BLUE:led_colour(on);
     beat=tap_mode && !tap_count?0u:tap_flash_beat(slot);
@@ -722,13 +896,16 @@ unsigned fw_editor_interval(void)
 void fw_editor_transport_status(unsigned status){editor_transport_status=status;}
 static void fw_recall_finish(void)
 {
-    unsigned i;if(!recall_pending){ctl_sync();return;}if(preset_client.state)return;
+    unsigned i;
+    if(!recall_pending){refresh_preset_edits();return;}
+    if(preset_client.state)return;
     if(preset_client.error){
         for(i=0;i<FROST_SLOT_COUNT;++i){ir_cabs[i]=recall_old_cabs[i];ir_file_client.held_cab[i]=64;}
         current_preset=recall_previous;ir_file_client.next_check=0;
     }else {changed=0;ctl_mask=recall_ctl_mask;for(i=0;i<FROST_SLOT_COUNT;++i)ctl_types[i]=editor.types[i];}
     recall_pending=0;
     ctl_sync();
+    if(view==PRESET_HOME)++generation; /* Redraw after the recalled mask becomes live. */
 }
 /* Volatile RAM bank save (pre-stage-2 path; kept for the IR SOURCE picker's
  * RAM sources and bank export; the PRESETS menu now saves to flash). */
@@ -924,6 +1101,7 @@ unsigned fw_editor_request(uint8_t *p)
     n=saving?capture_client_next(&capture_client,&editor,p,gp5_ms()):preset_client_next(&preset_client,&editor,p,gp5_ms());
     if(saving && !capture_client.state && !capture_client.error)changed=editor.revision!=capture_client.revision;
     if(old && !preset_client.state && !preset_client.error)changed=editor.revision!=preset_client.revision+1u;
+    if(old && !preset_client.state && recall_pending)fw_recall_finish();
     if(old!=preset_client.state || saving!=capture_client.state)++generation;return n;
 }
 unsigned fw_bank_read(const uint8_t *request,unsigned bytes,uint8_t *reply)
@@ -931,9 +1109,68 @@ unsigned fw_bank_read(const uint8_t *request,unsigned bytes,uint8_t *reply)
 #include "live_host.h"
 #include "remote_host.h"
 #include "remote8.h"
+#ifdef FROST_LEVELS
+/* Masks refer to physical slots, not their positions on screen. Do not reuse
+ * an old block peak after a recall, a route edit or a bypass transition. */
+static unsigned frost_clip_context(void)
+{
+    static uint32_t last_revision;
+    static unsigned last_key;
+    unsigned ready=editor.ready && !recall_pending && !preset_client.state &&
+                   !ir_file_client.state && !ir_file_client.recover;
+    unsigned active=ready && !midi_bypass && !tuner_client.dsp_active && view!=TUNER;
+    unsigned key=(current_preset<<3)|(globals.cab_override<<2)|(active<<1)|ready;
+    if(last_revision!=editor.revision || last_key!=key){
+        frost_clips_reset();last_revision=editor.revision;last_key=key;
+    }
+    return (active<<1)|ready;
+}
+/* Both the LCD and the remote use this physical-slot mask. No DSP changes,
+ * and no additional timer or decay separate from the 900 ms peak hold. */
+static unsigned frost_visible_clips(unsigned state,uint32_t now)
+{
+    unsigned i,mask=levels.clip_mask;
+    if(!mask || !(state&2u) || !levels.valid || !levels.clip_valid ||
+       now-levels.received>=250u)return 0;
+    for(i=0;i<FROST_SLOT_COUNT;++i){
+        unsigned type=editor.types[i];
+        if(type==FROST_EMPTY || !editor.desired_enabled[i] || (type==FROST_IR && globals.cab_override))
+            mask&=~(1u<<i);
+    }
+    return mask&((1u<<FROST_SLOT_COUNT)-1u);
+}
+static unsigned frost_level_reply(uint8_t *reply,unsigned max,unsigned extended)
+{
+    unsigned i,ctl=0,clip=0,state;
+    uint32_t now;
+    if(max<(extended?18u:8u))return 0;
+    reply[0]=126;reply[1]=28;reply[2]=1;reply[3]=extended?2:1;reply[4]=14;
+    reply[5]=(uint8_t)levels.valid;
+    reply[6]=(uint8_t)levels.code[0];reply[7]=(uint8_t)levels.code[1];
+    if(!extended)return 8;
+    now=gp5_ms();
+    if(now-levels.received>=250u)reply[5]=reply[6]=reply[7]=0;
+    state=frost_clip_context();
+    clip=frost_visible_clips(state,now);
+    if(state&1u){
+        reply[5]|=2u;
+        if((state&2u) && (reply[5]&1u) && levels.clip_valid)reply[5]|=4u;
+        for(i=0;i<FROST_SLOT_COUNT;++i){
+            unsigned type=editor.types[i],bit=1u<<i;
+            if(type==FROST_EMPTY)continue;
+            if(ctl_types[i]==type)ctl|=ctl_mask&bit;
+        }
+    }
+    reply[8]=(uint8_t)ctl;reply[9]=(uint8_t)(ctl>>8);
+    reply[10]=(uint8_t)clip;reply[11]=(uint8_t)(clip>>8);
+    reply[12]=(uint8_t)current_preset;frost_wire_put32(reply+13,editor.revision);reply[17]=0;
+    return 18;
+}
+#endif
 unsigned fw_files_host(const uint8_t *request,unsigned bytes,uint8_t *reply,unsigned max)
 {
 #if FROST_SLOT_COUNT == 9u
+    if(bytes==2 && request[0]==126 && request[1]==54)refresh_preset_edits();
     if(bytes>=2 && request[0]==126 && request[1]>=54 && request[1]<=62)return r8_host(request,bytes,reply,max);
 #endif
     if(bytes>=2 && request[0]==126 && request[1]>=48 && request[1]<=53)return rem_host(request,bytes,reply,max);
@@ -943,6 +1180,12 @@ unsigned fw_files_host(const uint8_t *request,unsigned bytes,uint8_t *reply,unsi
         reply[0]=0x7e;reply[1]=0x1e;reply[2]=1;
         for(i=0;i<sizeof identity;++i)reply[3+i]=(uint8_t)identity[i];return 3u+sizeof identity;
     }
+#ifdef FROST_LEVELS
+    /* Mode 3 keeps the 8-byte Remote 0.9 meter response. Mode 4 adds CTL
+     * and clip masks, preset and revision. Neither mode writes the editor. */
+    if(bytes==3u && request[0]==126u && request[1]==28u && (request[2]==3u || request[2]==4u))
+        return frost_level_reply(reply,max,request[2]==4u);
+#endif
     /* Website recall uses the same mailbox as MIDI PC; no flash writes. */
     if(bytes>=2u && request[0]==0x7e && (request[1]==0x1c || request[1]==0x1d) && max>=10u){
         reply[0]=0x7e;reply[1]=request[1];reply[2]=0;
@@ -1047,6 +1290,9 @@ int fw_editor_reply(const uint8_t *p,unsigned n)
     if(quick && !preset_client.quick){unsigned i;for(i=0;i<FROST_SLOT_COUNT;++i)ir_file_client.held_cab[i]=64;ir_file_client.next_check=0;}
     if(had_snapshot && editor.ready && (view==PARAMETERS || view==VALUE) && old_type!=editor.types[selected]){view=PARAMETERS;parameter=0;}
     if(had_snapshot && editor.ready && editor.revision!=old_revision)changed=1;
+    /* Commit a quick recall before the display or phone sees the new revision. */
+    if(recall_pending && !preset_client.state)fw_recall_finish();
+    else if(editor.revision!=old_revision)refresh_preset_edits();
     ++generation;return result;
 }
 static void settings_leave(void);static void settings_up(void);
@@ -1071,22 +1317,21 @@ static void foot_press(uint32_t now)
 #ifdef FROST_BOOT_SPLASH
     if(!boot_complete)return;
 #endif
-    if(preset_client.state || capture_client.state || (ir_file_client.state && view!=PRESET_HOME))return;
+    if(preset_client.state || capture_client.state || ir_file_client.state)return;
     last_input_ms=now;
     if(view==TUNER){view=tuner_home;tuner_client.want=0;if(tuner_ref_dirty && globals_save(now))tuner_ref_dirty=0;++generation;return;}
     if(!is_home_view(view)){foot_back();++generation;return;}
     if(tap_mode && tap_slot!=selected){tap_mode=0;++generation;}   /* selection changed */
     if(view==SETLIST_HOME){foot_down=1;foot_long=0;foot_down_ms=now;foot_pending=0;return;}
-    mode=foot_mode();foot_held=0;
-    if(globals.footswitch_ctl && (view==CHAIN || view==STOMP)){
+    mode=view==STOMP?foot_mode():0;foot_held=0;
+    if(foot_uses_ctl(view)){
         ctl_sync();foot_down=1;foot_long=0;foot_down_ms=now;foot_pending=0;ctl_pending=1;return;
     }
-    if(tap_tempo_on() && !mode && (view==CHAIN || view==STOMP) && tap_param(editor.types[selected])>=0){
+    if(view==STOMP && tap_tempo_on() && !mode && tap_param(editor.types[selected])>=0){
         foot_down=1;foot_long=0;foot_down_ms=now;foot_pending=0;tap_pending=1;tap_press_ms=now;return;   /* 32v: tap on release, on/off on hold */
     }
-    if(is_home_view(view) && !(view!=PRESET_HOME && mode && mode!=3u)){        /* hold opens the tuner */
+    if(!mode || mode==3u){                                         /* hold opens the tuner */
         foot_down=1;foot_long=0;foot_down_ms=now;foot_pending=0;
-        if(view==PRESET_HOME)return;                                  /* next preset on release */
         foot_pending=1u+selected;                                     /* toggled on a short release; a hold (tuner) cancels it */
         return;
     }
@@ -1120,22 +1365,17 @@ static void foot_release(void)
     if(foot_down){
         foot_hold_tick(gp5_ms());
         foot_down=0;
-        if(ctl_pending){unsigned i,mask=0,targets=0;ctl_pending=0;
-            if(!foot_long && (view==CHAIN || view==STOMP) && editor_editable(&editor)){ctl_sync();
-                for(i=0;i<FROST_SLOT_COUNT;++i)if(editor.types[i]!=FROST_EMPTY){
-                    if(editor.desired_enabled[i])mask|=1u<<i;targets|=ctl_mask&(1u<<i);}
-                if(targets && editor_queue_mask(&editor,mask^targets))changed=1;
-                ++generation;}
+        if(ctl_pending){ctl_pending=0;
+            if(!foot_long && foot_uses_ctl(view) && editor_editable(&editor))fsw_ctl();
             foot_long=0;return;}
         if(tap_pending){tap_pending=0;if(!foot_long)tap_press(tap_press_ms);foot_long=0;return;}   /* 32v: a short press is a tap */
         if(foot_pending){slot=foot_pending-1u;foot_pending=0;
             if(!foot_long && (view==CHAIN || view==STOMP)){
-                if(editor.types[slot]==FROST_FREEZE && foot_parameter(slot,FROST_FREEZE,5)==1){
+                if(view==STOMP && editor.types[slot]==FROST_FREEZE && foot_parameter(slot,FROST_FREEZE,5)==1){
                     if(freeze_hold(slot,foot_parameter(slot,FROST_FREEZE,0)!=1)){changed=1;++generation;}
                 }else if(editor_queue_enable(&editor,slot,!editor.desired_enabled[slot])){changed=1;++generation;}
             }}
         if(!foot_long && view==SETLIST_HOME)setlist_step(1,0);
-        if(!foot_long && view==PRESET_HOME){unsigned from=midi_preset<FROST_PRESETS?midi_preset:current_preset;unsigned next=preset_step(from,1);if(next!=255u && midi_load(next))++generation;}
         foot_long=0;return;
     }
     if(!foot_held)return;
@@ -1418,12 +1658,32 @@ int fw_draw(unsigned knob,int force)
     if(frost_dsp_usage_tick(&dsp_usage,gp5_ms()))dsp_usage_dirty=1;
 #endif
     popup_tick(gp5_ms());
+#ifdef FROST_LEVELS
+    {
+        unsigned state=frost_clip_context(),mask;
+        uint32_t now=gp5_ms();
+        frost_levels_tick(now);
+        /* A peak can change without moving either meter. Finish an ongoing
+         * scan before redrawing so repeated hits cannot starve the footer. */
+        if(band>=80 || force || draw_generation!=generation){
+            mask=(view==CHAIN || view==PRESET_HOME)?frost_visible_clips(state,now):0;
+            if(mask && (loop_shown() || tap_mode || popup_kind || editor_message()))mask=0;
+            if(mask!=lcd_clips){lcd_clips=mask;force=1;}
+        }
+    }
+#endif
     if(force || draw_generation!=generation){render();render_popup();draw_generation=generation;band=0;
+#ifdef FROST_LEVELS
+        render_levels(0);
+#endif
 #ifdef FROST_DSP_USAGE
         dsp_usage_dirty=0;dsp_usage_band=16;
 #endif
     }
     if(band>=80){
+#ifdef FROST_LEVELS
+        if(levels.dirty)render_levels(1);
+#endif
 #ifdef FROST_DSP_USAGE
         if(view==CHAIN && dsp_usage_dirty){frost_render_dsp_usage();dsp_usage_dirty=0;dsp_usage_band=0;}
         if(view==CHAIN && dsp_usage_band<16){

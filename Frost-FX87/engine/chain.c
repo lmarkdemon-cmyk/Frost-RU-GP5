@@ -6,6 +6,11 @@
 #define FROST_PROFILE_SLOT(slot,type,begin,end) ((void)(begin),(void)(end))
 #define FROST_PROFILE_BLOCK(fallback) ((void)0)
 #endif
+/* Optional firmware observer. Only the guarded block path runs on GP-5.
+ * Observe the final wet/dry mix and stereo ramp, keyed by physical slot. */
+#ifndef FROST_POST_SLOT
+#define FROST_POST_SLOT(slot,x,n) ((void)0)
+#endif
 FROST_CTL_RAM static int finite_float(float x)
 {
     union {float f;uint32_t u;} v;v.f=x;
@@ -483,6 +488,7 @@ FROST_HOT FROST_CORE FROST_AUDIO_RAM int frost_chain_process_guarded(FrostChain 
         if(result!=count)return frost_chain_guarded_fault(s,output,count,amp);
         if(frost_side_used && s->order[i]==frost_side_slot && (w0!=1.0f || s->slots[s->order[i]].wet!=1.0f))
             frost_side_follow(&s->slots[s->order[i]],w0,count);
+        FROST_POST_SLOT(s->order[i],output,count);
     }
     if(!frost_chain_amp_block(amp,output,count))return frost_chain_guarded_fault(s,output,count,amp);
     for(i=s->pre_count;i<FROST_SLOTS;++i){
@@ -493,6 +499,7 @@ FROST_HOT FROST_CORE FROST_AUDIO_RAM int frost_chain_process_guarded(FrostChain 
         if(result!=count)return frost_chain_guarded_fault(s,output,count,amp);
         if(frost_side_used && s->order[i]==frost_side_slot && (w0!=1.0f || s->slots[s->order[i]].wet!=1.0f))
             frost_side_follow(&s->slots[s->order[i]],w0,count);
+        FROST_POST_SLOT(s->order[i],output,count);
     }
     if(fading)frost_chain_fade_block(s,output,count,amp);
     return 1;

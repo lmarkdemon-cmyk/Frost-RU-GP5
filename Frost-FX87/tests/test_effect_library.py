@@ -15,6 +15,7 @@ sys.path.insert(0,str(ROOT/'tools'))
 from host import build
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import frost_layout as L
+import settings_nav
 
 FS=44100
 EMPTY=255
@@ -489,7 +490,11 @@ class LibraryEditorTests(unittest.TestCase):
         self.assertEqual(c.ge_paint(),0) # full frame drawn, no out-of-range blits
     def select(self,slot):
         while self.c.ge_selected()!=slot:self.c.ge_turn(1)
+    def stomp(self):
+        c=self.c;c.ge_long_press();settings_nav.set_value(c,settings_nav.HOME,2);settings_nav.leave(c);self.settle()
+        self.assertEqual(c.ge_view(),13)
     def test_footswitch_default_selected_only_and_explicit_modes(self):
+        self.stomp()
         c=self.c;self.put(4,DD3);self.select(4)
         c.ge_foot();self.settle();self.assertEqual(c.ge_enabled(4),1) # FOOT=BYPASS: ordinary toggle
         c.ge_foot_release();self.settle();self.assertEqual(c.ge_enabled(4),1)
@@ -504,6 +509,7 @@ class LibraryEditorTests(unittest.TestCase):
         self.select(0);c.ge_foot();self.settle();self.assertEqual(c.ge_enabled(0),0) # other block: plain bypass
         c.ge_foot_release();self.settle();self.assertEqual(c.ge_enabled(0),0)
     def test_freeze_footswitch_latch_moment_and_bypass(self):
+        self.stomp()
         FREEZE=86;c=self.c;self.put(4,FREEZE);self.select(4)
         self.assertEqual(c.ge_value(4,5),1)                           # FOOT starts on LATCH
         self.assertEqual((c.ge_enabled(4),c.ge_value(4,0)),(0,0))
@@ -517,7 +523,7 @@ class LibraryEditorTests(unittest.TestCase):
         c.ge_foot();self.settle()                                     # back from the tuner
         self.assertEqual(c.ge_queue(4,5,2),1);self.settle()           # MOMENT
         c.ge_foot_edge(1,60);self.settle();self.assertEqual(c.ge_actual_value(4,0),1.)
-        c.ge_advance(1500);c.ge_tick_draw();self.settle();self.assertEqual((c.ge_view(),c.ge_actual_value(4,0)),(0,1.))   # no tuner while held
+        c.ge_advance(1500);c.ge_tick_draw();self.settle();self.assertEqual((c.ge_view(),c.ge_actual_value(4,0)),(13,1.))   # no tuner while held
         c.ge_foot_edge(0,60);self.settle();self.assertEqual(c.ge_actual_value(4,0),0.)
         self.assertEqual(c.ge_enabled(4),1)
         self.assertEqual(c.ge_queue(4,5,0),1);self.settle()           # BYPASS: the ordinary toggle

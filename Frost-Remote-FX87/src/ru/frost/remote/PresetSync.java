@@ -53,7 +53,9 @@ final class PresetSync {
     Action status(byte[] p){
         boolean verify=pending!=null;
         if(p==null||p.length<3||p[0]!=126||p[1]!=STATUS)return Action.RETRY;
-        if(!legacy&&p.length==3&&p[2]==0){legacy=true;return Action.REQUEST_LEGACY;}
+        // Once FX87 has been verified, a delayed meter rejection cannot turn
+        // off guarded edits for this connection.
+        if(!legacy&&shown==null&&p.length==3&&p[2]==0){legacy=true;return Action.REQUEST_LEGACY;}
         if(p[2]!=1||p.length!=(legacy?10:verify?31:15))return Action.RETRY;
         int id=u(p[3]);
         if(id!=255&&id>=60)return Action.RETRY;

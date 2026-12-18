@@ -66,14 +66,41 @@ edit. It does not save the override.
 
 ## 2. Pedal controls
 
+### FX87 RU R14 block peaks
+
+On **PRESET** and **CHAIN**, a red **CLIP** label in the footer shows
+the first marked block in signal order, counting from 1. For example,
+`CLIP 2. MZ ULTRA` means the output of the second block reached 0 dBFS
+in at least one channel. Later blocks may bring the level back down.
+The warning alone does not establish audible distortion.
+
+In all three **CHAIN** sizes, a red **!** marks each visible block that
+reached that level. Each mark stays up for 0.9 seconds after its last
+peak. The footer can identify a block on another page. The usual hint
+returns when the marks expire. System messages take priority.
+
+The R14 controller uses the block reports from the R13 DSP. Frost Remote
+1.2.0 reads the same reports. Older DSPs without block reports do not
+produce these warnings.
+
+### FX87 RU R12 signal levels
+
+On the preset, chain, stomp and setlist screens, the top pixel row shows the input after input gain. The bottom row shows the louder output channel after the master volume, including USB playback. These are digital peak readings. They do not measure the analogue jack voltage or identify where an earlier stage clipped.
+
+Both meters span −60 to 0 dBFS. The blue section covers quiet signals below −24 dBFS. Green starts at −24 dBFS, amber above −12 dBFS and red above −3 dBFS. A red segment alone does not prove clipping. The display holds brief peaks and then falls gradually.
+
+Two white dots next to each meter suggest starting ranges for strong strums (input −18 to −9 dBFS, output −12 to −6 dBFS). Quiet playing can remain blue. INPUT GAIN scales digital samples after conversion and the meter follows that gain. Turning it up cannot improve the resolution of the analogue input.
+
+The R12 controller works with the R11 DSP. Frost Remote 0.9.1 adds the same colors and guides to the Android chain editor on R11 and R12. Older DSP firmware provides no readings. See the [Russian notes](../../Frost-Remote-FX87/Remote-0.9.1.md).
+
 | Control | Normal use |
 |---|---|
 | PARA turn | Select a block, menu row, preset or song, depending on the screen |
 | PARA short press | Open the selection or enter/leave a value edit |
 | PARA hold on a home screen | Open Global settings |
-| Footswitch tap on a home screen | Bypass the selected block (or toggle assigned effects in CTL mode), advance a preset, or advance a setlist part, depending on the home screen. The block switches when you lift your foot |
+| Footswitch tap on a home screen | FX87 RU R9 and later use the visible screen. PRESET toggles the CTL group, CHAIN toggles the selected block, STOMP follows the footswitch preference and SETLIST advances one part. |
 | Footswitch tap in a menu | Go back one level (same as **BACK**) |
-| Footswitch hold | Open the tuner; Setlist view can instead use Previous Part. With TAP TEMPO → TAP TEMPO ON, on a tempo effect (Chain or Stomp view): a tap sets the tempo and a hold switches the effect on/off |
+| Footswitch hold | In PRESET and CHAIN hold for 700 ms to tune. SETLIST can use Previous Part. In STOMP with SELECTED, special effect gestures and tap tempo can take priority. |
 
 In parameter menus, turn to select a row, press to edit it, turn to change its
 value, then press again to leave the value edit. Use **BACK** or tap the
@@ -83,7 +110,7 @@ settings the footswitch leaves a value edit, and from the settings list it
 saves and returns home like **BACK**. Use the effect’s **ACTIVE** row to switch it on/off from this menu, or use
 the footswitch on its home screen. ACTIVE edits apply as you turn PARA; press
 again to leave the edit. Save the preset to keep the on/off state.
-Some effects have their own momentary footswitch behavior on home screens.
+Some effects have momentary footswitch gestures in STOMP with SELECTED.
 
 <table><tr>
 <td align="center"><img src="../assets/docs/pedal-parameters.png" alt="PARA press: the block's parameters" width="330"><br><sub>PARA press: the block's parameters</sub></td>
@@ -92,9 +119,27 @@ Some effects have their own momentary footswitch behavior on home screens.
 
 ### Control several effects with CTL
 
-In GLOBAL SETTINGS → DISPLAY → **FOOTSWITCH**, choose **SELECTED** (default)
-or **CTL**. SELECTED keeps the usual selected-block footswitch behavior.
-CTL lets a Chain/Stomp footswitch tap toggle several effects in the current patch.
+On FX87 RU R9 and later, tap the footswitch on the **PRESET** name screen to toggle
+the CTL group. Turn PARA to change presets. Press PARA to open **CHAIN**.
+A tap here toggles just the selected block, even if it belongs to CTL.
+When CHAIN returns to PRESET after 15 seconds idle, taps control CTL again.
+
+In R10, **PRESET** lists the assigned effects below the name in signal order,
+left to right across each row. A filled block is on. An outline means bypass.
+The numbers beside **CTL** at the top are positions in the chain, so you can
+tell repeated effects apart. A dash marks an unassigned position. When the
+group is empty, the footer reads **CTL: EMPTY**.
+
+An asterisk beside the preset number indicates an unsaved edit. Tap CTL
+twice to return the assigned blocks to their previous states. The asterisk
+clears when all settings match the saved preset, including parameters,
+block order, CTL assignments and IR selections. Other unsaved edits keep
+the asterisk visible. Toggling CTL never saves the preset.
+
+The **FOOTSWITCH** preference in GLOBAL SETTINGS → DISPLAY applies only to
+**STOMP**. Choose **SELECTED** for the selected effect, including special
+gestures, or **CTL** for the group. This also applies when changing this
+preference in Frost Remote 0.8.0.
 
 Open each effect with PARA, select **CTL**, press to edit, choose **ENABLE**
 or **DISABLE**, and press to confirm. Every effect starts with CTL **DISABLE**,
@@ -108,10 +153,8 @@ keep their state. An empty CTL group does nothing. Loading a preset restores
 its saved on/off states and assignments. The footswitch light is on when any
 assigned effect is on.
 
-CTL takes priority over footswitch tap tempo and the selected effect's
-momentary footswitch modes on Chain/Stomp. A hold opens the tuner without
-toggling the group. Preset and Setlist screens keep their navigation gestures,
-and the footswitch still goes back in menus. MIDI tempo controls remain available.
+A hold in CTL mode opens the tuner without toggling the group. The footswitch
+still goes back in menus. MIDI tempo controls remain available.
 
 ### Tap tempo with the footswitch
 
@@ -121,7 +164,7 @@ TAP NOTE, TAP TARGET and TEMPO LIGHT (see [section 8](#8-global-settings-and-tun
 
 Tempo effects are the delays (DIGI, BBD, DELAY, TAPE) and the modulation
 effects with a rate in Hz (for example TREM, H-TREM, VIBE, WARM, PHASE). With
-one of them selected on the Chain or Stomp screen:
+one of them selected in STOMP with FOOTSWITCH set to SELECTED:
 
 - **Tap** the footswitch on the beat. The first tap opens the **TAP TEMPO**
   popup with the effect's current tempo in BPM and time in ms; from the second
@@ -170,8 +213,8 @@ to save and return.
 | Home screen | PARA turn | Footswitch tap |
 |---|---|---|
 | CHAIN | Select an effect block | Toggle the selected block |
-| STOMP | Select an effect; show it prominently | Toggle the selected block |
-| PRESET | Load previous/next stored preset | Load next stored preset; wraps at the end |
+| STOMP | Select an effect and show it prominently | Use the selected effect's gesture or CTL group |
+| PRESET | Load previous/next stored preset | Toggle the CTL group. With no assigned blocks the sound stays the same. |
 | SETLIST | Select previous/next song and load its first part | Advance to the next part |
 
 <table><tr>
@@ -440,7 +483,7 @@ and loading paths. Preset changes still cut effect tails; this is not gapless
 switching and there is no multi-cabinet RAM cache.
 
 You can select another preset while an IR is loading using MIDI, website Load,
-PRESET home-screen rotation or a PRESET footswitch tap. The latest selection
+or by turning PARA on PRESET. The latest selection
 wins; repeated next/previous actions advance from the queued selection. An
 obsolete transfer stops at a safe request boundary and restores a valid cabinet
 before handing off. An IR already finishing preparation/restoration is allowed
@@ -483,7 +526,7 @@ the first preset loads. **Back up everything first** (section 9).
 
 SAVE CURRENT PRESET is greyed out until a preset has been loaded or saved. To
 load through this menu, choose the preset number, press PARA, select **LOAD**
-and press again. PRESET home offers quicker footswitch/PARA navigation.
+and press again. Turning PARA on PRESET offers quicker navigation.
 
 The website's **Presets** page can rename, reorder and delete stored presets.
 To store Editor changes from the website, choose **Save as preset**, enter a
@@ -579,11 +622,11 @@ and exits.
 | DISPLAY | HOME SCREEN | Choose CHAIN, PRESET, STOMP or SETLIST |
 | DISPLAY | SIGNAL CHAIN | Size of the CHAIN home screen. SMALL: every block in a 3×3 grid. MEDIUM (default): the 2×3 grid; with more than six blocks, turning PARA past the last block shows the next page (dots at the bottom right). LARGE: the selected block large in the centre with its category, its neighbours either side and a dot per block below. PARA and the footswitch work the same in all three |
 | DISPLAY | BRIGHTNESS | Adjust screen brightness |
-| DISPLAY | FOOTSWITCH | SELECTED (default): selected-block behavior. CTL: tap toggles the current preset’s CTL-enabled effects on Chain/Stomp |
+| DISPLAY | FOOTSWITCH | STOMP only. SELECTED (default) uses the selected effect. CTL toggles the assigned group. |
 | DISPLAY | SETLIST HOLD | Choose previous part or tuner for a Setlist footswitch hold |
 | DISPLAY | LED ON | Footswitch light while the selected effect is on: MINT (default), GREEN, BLUE, ICE, PURPLE, PINK, RED, ORANGE, YELLOW, WHITE, or EFFECT (the colour of the selected effect's category). The footswitch shows the colour while you choose it |
 | DISPLAY | LED OFF | Footswitch light while the selected effect is off: DIM RED (default), DARK, DIM BLUE, DIM WHITE or DIM EFFECT. Both can also be chosen on the website's Controller page |
-| TAP TEMPO | TAP TEMPO | OFF (default): usual footswitch. ON: on a delay or modulation effect, taps set the tempo and a hold switches it on/off; the light flashes on the beat |
+| TAP TEMPO | TAP TEMPO | In STOMP with SELECTED, turn this on to tap the tempo on compatible effects. Hold to toggle the effect. |
 | TAP TEMPO | TAP NOTE | The note a tap sets: 1/4 (default), DOTTED 1/8 or 1/8. Also applies to MIDI tap and MIDI Clock |
 | TAP TEMPO | TAP TARGET | SELECTED (default): a footswitch tap sets the selected effect. GLOBAL: it sets every tempo effect in the chain |
 | TAP TEMPO | TEMPO LIGHT | With TAP TEMPO ON: ON flashes the footswitch light yellow on the beat of a tempo effect |
@@ -664,7 +707,7 @@ the [Effects list](Effects%20list.md).
    cabinet on/off. Only that selected block is toggled.
 3. Press PARA on an effect, adjust one value and use BACK to return.
 4. Save to an unused preset using PRESETS → destination → SAVE.
-5. Choose Preset home and use PARA/footswitch to change saved sounds.
+5. Choose PRESET, turn PARA to change sounds and tap the footswitch to toggle assigned effects.
 6. Hold the footswitch to tune, then tap it to return.
 7. Back up the saved bank from the website before making larger changes.
 

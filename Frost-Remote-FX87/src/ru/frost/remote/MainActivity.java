@@ -5,7 +5,7 @@ import android.content.*;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.*;
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.*;
 import android.os.*;
 import android.view.*;
 import android.widget.*;
@@ -14,8 +14,8 @@ import java.util.*;
 import org.json.*;
 
 public final class MainActivity extends Activity implements Link.Events {
-    static final int BG=0xff0a131d, PANEL=0xff142330, ROW=0xff1e3241, WHITE=0xfff3f7fb,
-        MUTED=0xffa4bbca,ACC=0xff60e1cc,AMBER=0xffffc47a,DARK=0xff0b2827;
+    static final int BG=0xff0a0e14,PANEL=0xff151c26,ROW=0xff222d3b,WHITE=0xfff4f7fc,
+        MUTED=0xffa1afc3,ACC=0xff62ddfd,AMBER=0xffffc47a,DARK=0xff071a23,LINE=0xff2a3645;
     final Handler main=new Handler(Looper.getMainLooper());
     Link link;
     Extras extra;
@@ -32,35 +32,86 @@ public final class MainActivity extends Activity implements Link.Events {
     }
     ChocolatePanel chocolate;
     int demoCtl;
-    void controllerButton(){
-        body.addView(button("Контроллер   ·   Chocolate Plus",false,v->{
-            if(chocolate==null&&!isFinishing()){
-                chocolate=new ChocolatePanel(this);
-                chocolate.show();
-            }
-        }),fill());
-        gap(body,14);
+    BlockMarks marks;
+    EffectBrowser browser;
+    AlertDialog prompt;
+    Dialog menu;
+    LinearLayout header,nav;
+    TextView connection;
+    int lastPreset=-2;
+    boolean foldedChain;
+    int selectEmpty=-1;
+    void showChocolate(){
+        if(chocolate==null&&!isFinishing()){
+            chocolate=new ChocolatePanel(this);
+            chocolate.show();
+        }
     }
-    void pairTools(String l,Runnable left,String r,Runnable right){
-        LinearLayout bar=box(0);
-        bar.addView(button(l,false,x->{if(!busy&&extra==null)left.run();}),flex());gap(bar,8);
-        bar.addView(button(r,false,x->{if(!busy&&extra==null)right.run();}),flex());
-        body.addView(bar,fill());gap(body,8);
+    void ready(Runnable open){
+        if(!busy&&!dragging&&extra==null&&!tunerPage)open.run();
     }
-    void toolsRow(){
-        pairTools("Пресеты",()->new Deck(this).presets(),"Цепочка и CTL",()->new Deck(this).chain());
-        pairTools("Сцены и TAP",()->new Deck(this).play(),"Память и копии",()->{
-            if(demo){toast("Для чтения памяти нужна GP-5 с FX87 RU R8.");return;}
+    void openPresets(){ready(()->new Deck(this).presets());}
+    void openChain(){ready(()->new Deck(this).chain());}
+    void openScenes(){ready(()->new Deck(this).play());}
+    void openSettings(){ready(()->new Extras(this).settings());}
+    void openStorage(){
+        ready(()->{
+            if(demo){toast("Для чтения памяти подключи GP-5.");return;}
             new Vault(this).home();
         });
-        LinearLayout tools=box(0);
-        tools.addView(button("NAM и IR",false,x->{if(!busy&&extra==null)new Library(this).show();}),flex());
-        gap(tools,8);tools.addView(button("Настройки",false,x->{if(!busy&&extra==null)new Extras(this).settings();}),flex());
-        body.addView(tools,fill());gap(body,10);controllerButton();
     }
-    LinearLayout root,body,chain,detail;
-    HorizontalScrollView strip;
-    TextView notice,connect,heading,refresh;
+    void menuItem(LinearLayout target,String icon,String text,Runnable action){
+        TextView row=txt(text,15,WHITE,true);
+        row.setGravity(Gravity.CENTER_VERTICAL);row.setCompoundDrawablePadding(dp(14));
+        row.setCompoundDrawablesWithIntrinsicBounds(new Glyph(this,icon,ACC,21),null,new Glyph(this,"right",MUTED,16),null);
+        row.setPadding(dp(12),dp(12),dp(10),dp(12));row.setMinHeight(dp(54));
+        row.setBackground(press(panel(PANEL,10),10));
+        row.setOnClickListener(v->{menu.dismiss();ready(action);});
+        target.addView(row,fill());
+    }
+    void more(){
+        if(busy||extra!=null||dragging)return;
+        menu=new Dialog(this,android.R.style.Theme_Material_NoActionBar);
+        menu.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        menu.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        menu.getWindow().setDimAmount(.64f);menu.getWindow().setGravity(Gravity.BOTTOM);
+        LinearLayout card=box(1);card.setPadding(dp(10),dp(10),dp(10),dp(14));
+        card.setBackground(panel(PANEL,22));
+        LinearLayout top=box(0);top.setPadding(dp(12),0,0,dp(6));
+        top.addView(txt("Инструменты",20,WHITE,true),flex());
+        top.addView(icon("close","Закрыть",MUTED,v->menu.dismiss()));
+        card.addView(top,fill());
+        menuItem(card,"gear","Настройки GP-5",this::openSettings);
+        menuItem(card,"link","Цепочка и CTL",this::openChain);
+        menuItem(card,"fx7","NAM и IR",()->new Library(this).show());
+        menuItem(card,"disk","Память и копии",this::openStorage);
+        menuItem(card,"midi","Chocolate Plus",this::showChocolate);
+        menuItem(card,"sync","Обновить цепочку",()->{if(demo)render(true);else sync();});
+        menuItem(card,"power",demo?"Выйти из демо":"Отключить GP-5",this::disconnect);
+        ScrollView wrap=new ScrollView(this);wrap.setPadding(dp(8),dp(12),dp(8),dp(10));
+        wrap.addView(card);menu.setContentView(wrap);
+        menu.show();menu.getWindow().setLayout(-1,-2);menu.setCanceledOnTouchOutside(true);
+    }
+    void tab(String text,String glyph,boolean active,Runnable action){
+        int color=active?ACC:MUTED;
+        TextView b=txt(text,11,color,true);
+        b.setCompoundDrawablesWithIntrinsicBounds(null,new Glyph(this,glyph,color,22),null,null);
+        b.setCompoundDrawablePadding(dp(4));b.setMinHeight(dp(61));b.setGravity(Gravity.CENTER);
+        b.setSelected(active);b.setBackground(press(panel(Color.TRANSPARENT,9),9));
+        b.setPadding(0,dp(6),0,dp(6));b.setOnClickListener(v->ready(action));b.setFocusable(true);
+        nav.addView(b,new LinearLayout.LayoutParams(0,-1,1));
+    }
+    void tabs(){
+        nav.removeAllViews();
+        tab("Эффекты","sliders",true,()->scroll.smoothScrollTo(0,0));
+        tab("Пресеты","presets",false,this::openPresets);
+        tab("Сцены","scenes",false,this::openScenes);
+        tab("Тюнер","tuner",false,this::openTuner);
+        tab("Ещё","more",false,this::more);
+        nav.setVisibility(View.VISIBLE);
+    }
+    LinearLayout root,body,detail;
+    TextView notice,connect;
     ScrollView scroll;
     JSONObject effects,ru;
     JSONArray groups,colors,picker;
@@ -69,7 +120,7 @@ public final class MainActivity extends Activity implements Link.Events {
     final int[] type=new int[9],order=new int[9];
     final boolean[] enabled=new boolean[9];
     final int[][] values=new int[9][8];
-    final int[] demoTypes={63,81,82,83,84,85,86,33,255};
+    final int[] demoTypes={30,83,45,3,6,18,20,255,255};
     PresetSync presets=new PresetSync();
     long nextPreset;
     boolean dragging;
@@ -79,9 +130,13 @@ public final class MainActivity extends Activity implements Link.Events {
     // with SysEx and verified against the actual DSP active flag.
     final Runnable monitor=this::tick;
     Telemetry.Meter meter=new Telemetry.Meter();
+    Telemetry.Levels levels=new Telemetry.Levels();
+    MeterFace loadGauge;
+    LinearLayout levelRows;
+    SignalBar inputBar,outputBar;
+    final Runnable expireLevels=this::paintLevels;
     final Telemetry.Note note=new Telemetry.Note();
-    TextView dspText,tuneButton,tuneState,noteText,frequency,guidance,refText;
-    ProgressBar dspBar;
+    TextView tuneButton,tuneState,noteText,frequency,guidance,refText;
     PitchScale scale;
     boolean tunerPage,foreground,activeTuner,knownTuner,ownTuner,leaving,closing;
     int demand=-1,attempts,token=0x464b0102,reference=440,demoIndex=0;
@@ -93,7 +148,10 @@ public final class MainActivity extends Activity implements Link.Events {
         main.removeCallbacks(monitor);waitingEdit=legacyEdit=null;
         main.removeCallbacks(delayedRead);
         presets=new PresetSync();nextPreset=0;dragging=false;staleReads=readMisses=0;
-        meter=new Telemetry.Meter();dspText=null;dspBar=null;
+        meter=new Telemetry.Meter();loadGauge=null;
+        main.removeCallbacks(expireLevels);levels=new Telemetry.Levels();
+        marks=null;
+        levelRows=null;inputBar=outputBar=null;
         tunerPage=activeTuner=knownTuner=ownTuner=leaving=closing=false;
         demand=-1;nextDsp=nextPitch=lastPitch=0;note.clear();
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -137,10 +195,19 @@ public final class MainActivity extends Activity implements Link.Events {
             nextPitch=t+(knownTuner&&!activeTuner&&demand<0?750:205);
             link.ask(Telemetry.stage(token));return;
         }
+        if(!tunerPage&&!dragging&&extra==null&&hasWindowFocus()&&!presets.legacy()){
+            if(levels.ctlDue(t)){link.ask(levels.ctlRequest(t));return;}
+            if(levels.unsupported){later(180);return;}
+            if(t>=levels.next){link.ask(levels.request(t));return;}
+            long due=Math.min(levels.next,Math.min(nextPreset,nextDsp));
+            later(Math.max(15,Math.min(200,due-t)));return;
+        }
         later(tunerPage?55:200);
     }
     @Override public void controlSent(){later(150);}
     @Override public void missed(int cmd){
+        if(cmd==54&&levels.ctlPending){levels.ctlReply(null,now());paintLevels();afterPoll();return;}
+        if(cmd==28&&levels.pending){levels.missed(now());paintLevels();afterPoll();return;}
         if(extra!=null&&(cmd>=48||cmd==24||cmd==25||cmd==26||cmd==32||cmd==34||cmd==21)){extra.missed(cmd);return;}
         if(cmd==28||cmd==20||cmd==24){
             if(cmd==28&&legacyEdit!=null){legacyEdit=null;retryRead();return;}
@@ -173,44 +240,129 @@ public final class MainActivity extends Activity implements Link.Events {
         afterPoll();
     }
     void meterRow(){
-        LinearLayout line=box(0),col=box(1);line.setBackground(panel(PANEL,14));
-        line.setPadding(dp(13),dp(10),dp(10),dp(10));
-        dspText=txt("DSP   —",15,WHITE,true);col.addView(dspText);gap(col,4);
-        dspBar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
-        dspBar.setMax(100);dspBar.setProgressBackgroundTintList(ColorStateList.valueOf(ROW));
-        col.addView(dspBar,lp(-1,dp(10)));line.addView(col,flex());gap(line,15);
-        line.addView(button(tunerPage?"К цепочке":"Тюнер",false,v->{
-            if(busy)return;
-            if(tunerPage)leaveTuner(false);else openTuner();
-        }));
-        body.addView(line,fill());gap(body,12);paintMeter();
+        LinearLayout band=box(0);band.setPadding(dp(11),dp(5),dp(10),dp(5));
+        band.setBackground(frame(PANEL,12,LINE));
+        levelRows=null;inputBar=outputBar=null;
+        if(!demo){
+            levelRows=box(1);
+            inputBar=new SignalBar("Вход",Telemetry.Levels.IN_LOW,Telemetry.Levels.IN_HIGH);
+            gap(levelRows,4);outputBar=new SignalBar("Выход",Telemetry.Levels.OUT_LOW,Telemetry.Levels.OUT_HIGH);
+            band.addView(levelRows,flex());paintLevels();
+        }
+        if(demo){
+            TextView caption=txt("Деморежим без звука",13,AMBER,true);
+            band.addView(caption,flex());
+            TextView example=chip("Пример CLIP","fx1",BlockMarks.RED,v->{
+                if(demo&&marks!=null)marks.example();
+            });
+            band.addView(example);
+        }else{
+            loadGauge=new MeterFace();band.addView(loadGauge,lp(dp(76),dp(46)));
+        }
+        body.addView(band,fill());paintMeter();
+    }
+    final class MeterFace extends View {
+        final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        final RectF arc=new RectF(-17,-17,17,17);
+        final Typeface face=Typeface.create("sans-serif-medium",Typeface.NORMAL);
+        int last=-2;
+        MeterFace(){super(MainActivity.this);}
+        void show(int v){
+            if(v==last)return;last=v;invalidate();
+            setContentDescription("Загрузка DSP "+(v<0?"неизвестна":v+" %"));
+        }
+        @Override protected void onDraw(Canvas c){
+            float unit=getHeight()/46f;c.save();c.scale(unit,unit);
+            int tint=last<0?MUTED:last>=100?0xffff707c:last>=85?AMBER:ACC;
+            paint.setStyle(Paint.Style.FILL);paint.setColor(MUTED);paint.setTypeface(face);paint.setTextSize(10);
+            c.drawText("DSP",10,27,paint);c.translate(55,25);
+            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(3);paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setColor(0xff344151);c.drawArc(arc,137,266,false,paint);
+            if(last>0){paint.setColor(tint);c.drawArc(arc,137,Math.min(last,100)*2.66f,false,paint);}
+            paint.setStyle(Paint.Style.FILL);paint.setTextSize(last>=100?10:12);paint.setColor(last<85?WHITE:tint);
+            String s=last<0?"—":last+"%";c.drawText(s,-paint.measureText(s)/2f,4,paint);c.restore();
+        }
+    }
+    void paintLevels(){
+        if(marks!=null)marks.update();
+        if(levelRows==null)return;
+        levelRows.setVisibility(levels.visible()?View.VISIBLE:View.GONE);
+        long t=now();
+        inputBar.show(levels.input(t));outputBar.show(levels.output(t));
+    }
+    final class SignalBar extends View {
+        final Paint paint=new Paint();
+        final TextView number;
+        static final int BLUE=0xff3898ff,GREEN=0xff20f080,ORANGE=0xffffb820,RED=0xffff3040;
+        final int low,high,stroke=dp(1),inset=dp(3);
+        int peak=-2;
+        SignalBar(String label,int low,int high){
+            super(MainActivity.this);
+            this.low=low;this.high=high;
+            LinearLayout row=box(0);
+            TextView caption=txt(label,11,MUTED,true);
+            caption.setMinWidth((int)Math.ceil(caption.getPaint().measureText("Выход")));
+            row.addView(caption);gap(row,6);
+            // A 1dp track centered beside the label with room below it for guides.
+            row.addView(this,new LinearLayout.LayoutParams(0,2*inset+stroke,1));gap(row,6);
+            number=txt("",11,WHITE,true);number.setGravity(Gravity.END);
+            number.setMinWidth((int)Math.ceil(number.getPaint().measureText("−59,5 dBFS")));
+            row.addView(number);levelRows.addView(row,fill());
+        }
+        void show(int value){
+            if(value==peak)return;
+            peak=value;number.setText(Telemetry.Levels.label(peak));
+            number.setTextColor(peak<=0?MUTED:Telemetry.Levels.quiet(peak)?BLUE:peak>Telemetry.Levels.RED_AT?0xffff8587:
+                peak>Telemetry.Levels.AMBER_AT?AMBER:GREEN);
+            invalidate();
+        }
+        void segment(Canvas c,int from,int to,int color){
+            if(peak<=from)return;
+            paint.setColor(color);
+            int left=Telemetry.Levels.pixel(from,getWidth());
+            int right=Telemetry.Levels.pixel(Math.min(peak,to),getWidth());
+            c.drawRect(left,inset,right,inset+stroke,paint);
+        }
+        void guide(Canvas c,int code){
+            int x=Telemetry.Levels.pixel(code,getWidth())-stroke/2;
+            c.drawRect(x,inset+2*stroke,x+stroke,getHeight(),paint);
+        }
+        @Override protected void onDraw(Canvas c){
+            paint.setColor(ROW);
+            c.drawRect(0,inset,getWidth(),inset+stroke,paint);
+            if(peak<0)return;
+            paint.setColor(WHITE);
+            guide(c,low);guide(c,high);
+            segment(c,0,Telemetry.Levels.BLUE_END,BLUE);
+            segment(c,Telemetry.Levels.BLUE_END,Telemetry.Levels.AMBER_AT,GREEN);
+            segment(c,Telemetry.Levels.AMBER_AT,Telemetry.Levels.RED_AT,ORANGE);
+            segment(c,Telemetry.Levels.RED_AT,Telemetry.Levels.FULL,RED);
+        }
     }
     void paintMeter(){
-        if(dspText==null)return;
-        int v=demo?-1:meter.value(now());
-        int tint=v>=100?0xffff8587:v>=85?AMBER:ACC;
-        String text=demo?"DSP   ·   Демо":v<0?"DSP   —":"DSP   "+v+" %";
-        if(!text.contentEquals(dspText.getText())){
-            dspText.setText(text);dspText.setTextColor(v<0?MUTED:tint);
-            dspBar.setProgressTintList(ColorStateList.valueOf(tint));
-            dspBar.setProgress(Math.max(0,Math.min(v,100)));
-        }
+        if(loadGauge!=null&&!demo)loadGauge.show(meter.value(now()));
     }
     void openTuner(){
         if(busy)return;
-        heading.setText("Тюнер");tunerPage=true;knownTuner=demo;activeTuner=demo;ownTuner=false;
+        nav.setVisibility(View.GONE);
+        header.removeAllViews();
+        header.addView(icon("back","К цепочке",WHITE,v->leaveTuner(false)));
+        header.addView(txt("Тюнер",21,WHITE,true),flex());
+        tunerPage=true;knownTuner=demo;activeTuner=demo;ownTuner=false;
         demand=-1;demoIndex=0;lastPitch=nextPitch=0;note.clear();
         reference=getPreferences(MODE_PRIVATE).getInt("reference",440);
-        body.removeAllViews();meterRow();
+        body.removeAllViews();levelRows=null;loadGauge=null;
+        if(!demo){loadGauge=new MeterFace();header.addView(loadGauge,lp(dp(78),dp(46)));paintMeter();}
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        status(demo?"Деморежим  ·  Пример показаний":"Тюнер GP-5  ·  Сигнал с педали");
-        LinearLayout card=box(1);card.setGravity(Gravity.CENTER_HORIZONTAL);card.setBackground(panel(PANEL,20));
-        card.setPadding(dp(14),dp(17),dp(14),dp(17));body.addView(card,fill());
-        tuneState=txt("",14,MUTED,true);card.addView(tuneState);gap(card,6);
-        noteText=txt("—",62,WHITE,true);card.addView(noteText);
-        frequency=txt("",16,MUTED,false);card.addView(frequency);gap(card,9);
-        scale=new PitchScale(this);card.addView(scale,lp(-1,dp(76)));
-        guidance=txt("",17,ACC,true);guidance.setGravity(Gravity.CENTER);card.addView(guidance,fill());gap(card,17);
+        status("");
+        LinearLayout card=box(1);card.setGravity(Gravity.CENTER_HORIZONTAL);card.setBackground(frame(PANEL,20,LINE));
+        card.setPadding(dp(13),dp(17),dp(13),dp(14));body.addView(card,fill());
+        tuneState=txt("",12,MUTED,true);tuneState.setGravity(Gravity.CENTER);tuneState.setLetterSpacing(.08f);
+        card.addView(tuneState,fill());gap(card,10);
+        scale=new PitchScale(this);card.addView(scale,lp(-1,dp(114)));
+        noteText=txt("—",69,WHITE,true);noteText.setGravity(Gravity.CENTER);card.addView(noteText,fill());
+        frequency=txt("",17,MUTED,false);frequency.setGravity(Gravity.CENTER);card.addView(frequency,fill());gap(card,14);
+        guidance=txt("",18,ACC,true);guidance.setGravity(Gravity.CENTER);card.addView(guidance,fill());gap(card,19);
         tuneButton=button("",true,v->{
             if(demo){demoIndex=(demoIndex+1)%3;example();return;}
             if(demand!=-1)return;
@@ -226,7 +378,8 @@ public final class MainActivity extends Activity implements Link.Events {
         if(!demo){body.addView(button("Сверить A4 с педалью",false,x->{
             if(!busy&&extra==null&&demand==-1)new Deck(this).a4();
         }),fill());gap(body,10);}
-        body.addView(txt(demo?"Здесь показаны три примера настройки струны. Подключи GP-5 для измерения.":"При включении тюнера GP-5 приглушит выход. Кнопки ± меняют A4 на телефоне. Через «Сверить A4» можно сохранить эталон на педали. Если связь оборвётся, коротко нажми футсвитч на педали для выхода из тюнера.",14,MUTED,false));
+        TextView help=txt(demo?"Для настройки по звуку гитары подключи GP-5.":"Тюнер приглушает выход GP-5. Если связь прервётся, нажми футсвитч, чтобы вернуть звук. Кнопки ± меняют A4 на телефоне.",13,MUTED,false);
+        help.setGravity(Gravity.CENTER);help.setLineSpacing(dp(2),1);body.addView(help,fill());
         scroll.scrollTo(0,0);
         if(demo)example();else{drawTuner();later(0);}
     }
@@ -247,8 +400,8 @@ public final class MainActivity extends Activity implements Link.Events {
         int cents=Math.round(note.cents);boolean inTune=Math.abs(note.cents)<=3;
         int tint=!live?MUTED:inTune?ACC:AMBER;
         refText.setText("A4  ·  "+reference+" Гц");
-        tuneState.setText(demo?"ПРИМЕР":demand==1?"ВКЛЮЧЕНИЕ…":demand==0?"ВЫХОД…":stale?"ЖДУ ОТВЕТ GP-5":activeTuner?"ВЫХОД ПРИГЛУШЁН":"ТЮНЕР ВЫКЛЮЧЕН");
-        tuneState.setTextColor(activeTuner?AMBER:MUTED);
+        tuneState.setText(demo?"ДЕМО":demand==1?"ВКЛЮЧЕНИЕ…":demand==0?"ВЫХОД…":stale?"ЖДУ ОТВЕТ GP-5":activeTuner?"ВЫХОД ПРИГЛУШЁН":"ТЮНЕР ВЫКЛЮЧЕН");
+        tuneState.setTextColor(demo||activeTuner?AMBER:MUTED);
         noteText.setText(live?note.name():"—");noteText.setTextColor(live?WHITE:MUTED);
         frequency.setText(live?String.format(new Locale("ru"),"%.1f Гц   ·   %+d ¢",note.hz,cents):"— Гц   ·   — ¢");
         scale.show(live,note.cents);guidance.setTextColor(tint);
@@ -297,13 +450,62 @@ public final class MainActivity extends Activity implements Link.Events {
     }
     TextView txt(String s,int size,int color,boolean bold){
         TextView t=new TextView(this);t.setText(s);t.setTextColor(color);t.setTextSize(size);
-        t.setTypeface(Typeface.create("sans-serif",bold?Typeface.BOLD:Typeface.NORMAL));
+        t.setTypeface(Typeface.create(bold&&size<16?"sans-serif-medium":"sans-serif",bold&&size>=16?Typeface.BOLD:Typeface.NORMAL));
         t.setIncludeFontPadding(false);return t;
+    }
+    GradientDrawable frame(int color,int radius,int border){
+        GradientDrawable d=panel(color,radius);d.setStroke(Math.max(1,dp(.72f)),border);return d;
+    }
+    Drawable press(Drawable normal,int radius){
+        return new RippleDrawable(ColorStateList.valueOf(0x33a5eaff),normal,panel(0xffffffff,radius));
+    }
+    ImageButton icon(String key,String description,int tint,View.OnClickListener handler){
+        ImageButton v=new ImageButton(this);v.setImageDrawable(new Glyph(this,key,tint,21));
+        v.setPadding(dp(10),dp(10),dp(10),dp(10));v.setMinimumWidth(dp(44));v.setMinimumHeight(dp(44));
+        v.setBackground(press(panel(Color.TRANSPARENT,12),12));v.setContentDescription(description);
+        v.setOnClickListener(handler);return v;
     }
     TextView button(String s,boolean primary,View.OnClickListener action){
         TextView b=txt(s,14,primary?DARK:WHITE,true);b.setGravity(Gravity.CENTER);
-        b.setPadding(dp(13),dp(10),dp(13),dp(10));b.setMinHeight(dp(46));
-        b.setBackground(panel(primary?ACC:ROW,13));b.setOnClickListener(action);b.setFocusable(true);return b;
+        b.setPadding(dp(10),dp(10),dp(10),dp(10));b.setMinHeight(dp(46));
+        b.setBackground(press(primary?panel(ACC,12):frame(ROW,12,0xff303e50),12));
+        b.setOnClickListener(action);b.setFocusable(true);return b;
+    }
+    TextView chip(String s,String glyph,int color,View.OnClickListener click){
+        TextView b=txt(s,13,color,true);b.setGravity(Gravity.CENTER);b.setPadding(dp(10),dp(7),dp(10),dp(7));
+        b.setCompoundDrawablesWithIntrinsicBounds(new Glyph(this,glyph,color,16),null,null,null);
+        b.setCompoundDrawablePadding(dp(6));b.setMinHeight(dp(36));
+        b.setBackground(press(frame(PANEL,12,LINE),12));b.setOnClickListener(click);b.setFocusable(true);return b;
+    }
+    void folded(TextView t){
+        t.setSingleLine(true);t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+    }
+    void head(boolean editing){
+        header.removeAllViews();
+        TextView brand=txt("LIMIN",19,WHITE,true);brand.setLetterSpacing(.065f);
+        brand.setTypeface(Typeface.create("sans-serif-black",Typeface.ITALIC));
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        brand.setCompoundDrawablesWithIntrinsicBounds(new Glyph(this,"mark",ACC,27),null,null,null);
+        brand.setCompoundDrawablePadding(dp(8));header.addView(brand);
+        if(!editing){
+            gap(header,7);
+            TextView sub=txt("REMOTE",10,MUTED,true);sub.setLetterSpacing(.15f);header.addView(sub);
+            header.addView(new Space(this),flex());
+            header.addView(icon("logo","Заставка и логотип",MUTED,v->Brand.choose(this)));
+            nav.setVisibility(View.GONE);
+        }else{
+            header.addView(new Space(this),flex());
+            connection=chip(demo?"Демо":"GP-5",demo?"close":"bt",demo?AMBER:ACC,x->{
+                if(demo){disconnect();return;}
+                if(busy)return;
+                prompt=new AlertDialog.Builder(this).setTitle("Frost  ·  GP-5")
+                    .setMessage("Связь по Bluetooth MIDI. Отключение оставит текущий звук на педали.")
+                    .setPositiveButton("Отключить",(d,j)->disconnect()).setNegativeButton("Отмена",null).show();
+            });
+            connection.setContentDescription(demo?"Выйти из деморежима":"GP-5 подключена по Bluetooth MIDI. Отключить");
+            header.addView(connection);gap(header,5);
+            header.addView(icon("gear","Настройки GP-5",WHITE,x->ready(this::openSettings)));
+        }
     }
     void gap(LinearLayout v,int x){v.addView(new Space(this),v.getOrientation()==0?lp(dp(x),1):lp(1,dp(x)));}
     JSONObject asset(String file)throws Exception{
@@ -342,40 +544,56 @@ public final class MainActivity extends Activity implements Link.Events {
             JSONObject cat=asset("effects.json");effects=cat.getJSONObject("effects");groups=cat.getJSONArray("categories");
             colors=cat.getJSONArray("colors");picker=cat.getJSONArray("picker");ru=asset("ru.json");
         }catch(Exception e){setContentView(txt("Не удалось загрузить каталог.",18,WHITE,true));return;}
-        root=box(1);root.setBackgroundColor(BG);root.setPadding(dp(18),dp(18),dp(18),0);
-        setContentView(root);
-        LinearLayout head=box(0),brand=box(1);
-        TextView badge=txt("FROST  /  GP-5",12,ACC,true);badge.setLetterSpacing(.12f);brand.addView(badge);gap(brand,4);
-        heading=txt("Эффекты",26,WHITE,true);brand.addView(heading);
-        head.addView(brand,flex());connect=button("Подключить",true,v->{if(link!=null)disconnect();else permissions();});head.addView(connect);
-        root.addView(head,fill());gap(root,12);
-        notice=txt("",14,MUTED,false);notice.setMinHeight(dp(23));root.addView(notice,fill());
+        root=box(1);root.setBackgroundColor(BG);setContentView(root);
+        header=box(0);header.setPadding(dp(16),dp(5),dp(8),dp(5));header.setMinimumHeight(dp(55));
+        root.addView(header,fill());
+        notice=txt("",13,MUTED,false);notice.setPadding(dp(16),dp(3),dp(16),dp(5));root.addView(notice,fill());
         scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);scroll.setFillViewport(false);
-        body=box(1);body.setPadding(0,dp(12),0,dp(26));scroll.addView(body,new ScrollView.LayoutParams(-1,-2));
-        root.addView(scroll,lp(-1,0));((LinearLayout.LayoutParams)scroll.getLayoutParams()).weight=1;
+        body=box(1);
+        scroll.addView(body,new ScrollView.LayoutParams(-1,-2));
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        nav=box(0);nav.setBackgroundColor(0xff111822);nav.setPadding(dp(2),dp(1),dp(2),dp(3));root.addView(nav,fill());
         home("Педаль не подключена");
     }
     void refreshLogo(){if(link==null&&!demo){animated=false;home("Педаль не подключена");}}
     void home(String status){
-        resetMonitor();heading.setText("Эффекты");
+        if(browser!=null){browser.dismiss();browser=null;}
+        if(menu!=null)menu.dismiss();
+        if(prompt!=null)prompt.dismiss();
+        resetMonitor();lastPreset=-2;loadGauge=null;selectEmpty=-1;foldedChain=false;
         demo=busy=changing=editable=false;lastRefusals=-1;selected=0;
-        body.removeAllViews();notice.setText(status);notice.setTextColor(MUTED);connect.setText("Подключить");
-        Brand logo=new Brand(this);logo.setOnClickListener(x->Brand.choose(this));body.addView(logo,lp(-1,dp(108)));gap(body,14);
-        boolean playLogo=!animated;animated=true;logo.post(()->logo.start(playLogo));
-        LinearLayout card=box(1);card.setPadding(dp(19),dp(20),dp(19),dp(21));card.setBackground(panel(PANEL,20));
-        card.addView(txt("BLUETOOTH MIDI",12,ACC,true));gap(card,12);
-        card.addView(txt("Подключи GP-5",23,WHITE,true));gap(card,12);
-        TextView guide=txt("1. На педали открой «Система» и включи Bluetooth.\n\n2. Включи Bluetooth на телефоне и нажми «Подключить».\n\n3. Разреши поиск устройств поблизости. Приложение найдёт Frost автоматически.",16,WHITE,false);
-        guide.setLineSpacing(dp(3),1);card.addView(guide);gap(card,18);
-        card.addView(txt("Сопряжение в настройках телефона не требуется. Звук остаётся на педали.",14,MUTED,false));
-        body.addView(card,fill());gap(body,18);
-        controllerButton();
-        body.addView(button("Попробовать без педали",false,v->demo()),fill());gap(body,15);
-        body.addView(txt("В деморежиме доступны 87 эффектов без передачи команд. Аудио не воспроизводится.",14,MUTED,false));gap(body,24);
-        body.addView(button("Свой логотип при запуске",false,x->Brand.choose(this)),fill());gap(body,12);
-        body.addView(txt("Из видео можно выбрать 1–3 секунды без звука. Для изображений подойдут PNG, JPG, GIF или WebP до 8 МБ. Анимация GIF и WebP доступна с Android 9.",13,MUTED,false));gap(body,18);
-        body.addView(txt("FROST REMOTE    /    0.8.0    •    FX87",11,MUTED,true));
-        scroll.scrollTo(0,0);
+        head(false);body.removeAllViews();
+        body.setPadding(dp(20),0,dp(20),dp(22));
+        notice.setVisibility(View.GONE);
+        boolean custom=Brand.file(this).isFile();
+        View art=custom?new Brand(this):new PedalArt(this);
+        art.setOnClickListener(x->Brand.choose(this));art.setContentDescription("Выбрать логотип или анимацию");
+        int height=getResources().getConfiguration().screenHeightDp;
+        body.addView(art,lp(-1,dp(Math.min(272,Math.max(162,height-450)))));
+        if(custom){boolean play=!animated;animated=true;art.post(()->((Brand)art).start(play));}
+        gap(body,16);
+        TextView title=txt("Valeton GP-5",29,WHITE,true);title.setGravity(Gravity.CENTER);body.addView(title,fill());
+        gap(body,8);
+        TextView tip=txt("Включи Bluetooth на телефоне и в меню «Система» на педали.",15,MUTED,false);
+        tip.setGravity(Gravity.CENTER);tip.setLineSpacing(dp(3),1);tip.setPadding(dp(4),0,dp(4),0);body.addView(tip,fill());
+        if(!"Педаль не подключена".equals(status)){
+            TextView info=txt(status,13,AMBER,false);info.setGravity(Gravity.CENTER);gap(body,9);body.addView(info,fill());
+        }
+        gap(body,20);
+        connect=button("Подключить",true,v->permissions());
+        connect.setTextSize(16);connect.setMinHeight(dp(52));
+        connect.setCompoundDrawablesWithIntrinsicBounds(new Glyph(this,"bt",DARK,20),null,new Glyph(this,"arrow",DARK,19),null);
+        connect.setCompoundDrawablePadding(dp(7));
+        body.addView(connect,fill());gap(body,9);
+        body.addView(button("Попробовать без педали",false,v->demo()),fill());
+        gap(body,6);
+        TextView demoHelp=txt("В деморежиме можно изучить эффекты без звука.",12,MUTED,false);
+        demoHelp.setGravity(Gravity.CENTER);body.addView(demoHelp,fill());gap(body,17);
+        TextView choc=chip("Chocolate Plus","midi",WHITE,v->showChocolate());
+        choc.setMinHeight(dp(46));choc.setCompoundDrawablesWithIntrinsicBounds(new Glyph(this,"midi",ACC,20),null,new Glyph(this,"right",MUTED,16),null);
+        body.addView(choc,fill());gap(body,14);
+        TextView about=txt("Frost Remote  1.2.1    ·    FX87",11,MUTED,false);
+        about.setGravity(Gravity.CENTER);body.addView(about,fill());scroll.scrollTo(0,0);
     }
     void permissions(){
         String[] ps=Build.VERSION.SDK_INT>=31?new String[]{"android.permission.BLUETOOTH_SCAN","android.permission.BLUETOOTH_CONNECT"}:new String[]{"android.permission.ACCESS_FINE_LOCATION"};
@@ -392,7 +610,15 @@ public final class MainActivity extends Activity implements Link.Events {
     }
     void begin(){
         if(link!=null)return;
-        home("Ищу Frost…");body.removeAllViews();connect.setText("Отмена");link=new Link(this,this);link.start();
+        home("Педаль не подключена");body.removeAllViews();header.getChildAt(header.getChildCount()-1).setVisibility(View.INVISIBLE);
+        gap(body,72);ProgressBar loading=new ProgressBar(this);
+        loading.setIndeterminateTintList(ColorStateList.valueOf(ACC));
+        LinearLayout.LayoutParams center=lp(dp(48),dp(48));center.gravity=Gravity.CENTER;body.addView(loading,center);
+        gap(body,24);TextView title=txt("Подключение GP-5",22,WHITE,true);title.setGravity(Gravity.CENTER);body.addView(title,fill());
+        gap(body,12);TextView detail=txt("Оставь педаль рядом с телефоном. Сопряжение в настройках Android не требуется.",15,MUTED,false);detail.setGravity(Gravity.CENTER);
+        body.addView(detail,fill());gap(body,24);
+        connect=button("Отмена",false,v->disconnect());body.addView(connect,fill());
+        status("Ищу Frost…");link=new Link(this,this);link.start();
     }
     void disconnect(){
         if(tunerPage&&!demo){leaveTuner(true);return;}
@@ -401,9 +627,14 @@ public final class MainActivity extends Activity implements Link.Events {
     @Override public void closed(String s){main.removeCallbacks(delayedRead);link=null;if(extra!=null)extra.close();
         if(!demo&&(activeTuner||ownTuner))s+=" Если тюнер ещё включён, нажми футсвитч для возврата звука.";
         home(s);}
-    @Override public void status(String s){notice.setText(s);}
+    @Override public void status(String s){
+        notice.setText(s);
+        boolean quiet=s.isEmpty()||s.equals("Читаю настройки…")||s.equals("Проверяю изменение…");
+        notice.setVisibility(quiet?View.GONE:View.VISIBLE);
+        notice.setTextColor(MUTED);
+    }
     @Override public void opened(){connect.setText("Отключить");busy=true;status("Читаю цепочку…");link.ask(126,24);}
-    @Override protected void onDestroy(){if(chocolate!=null)chocolate.window.dismiss();if(intro!=null&&intro.dialog!=null)intro.dialog.dismiss();if(extra!=null)extra.close();main.removeCallbacksAndMessages(null);if(link!=null)link.close();link=null;super.onDestroy();}
+    @Override protected void onDestroy(){if(browser!=null)browser.dismiss();if(prompt!=null)prompt.dismiss();if(menu!=null)menu.dismiss();if(chocolate!=null)chocolate.window.dismiss();if(intro!=null&&intro.dialog!=null)intro.dialog.dismiss();if(extra!=null)extra.close();main.removeCallbacksAndMessages(null);if(link!=null)link.close();link=null;super.onDestroy();}
     @Override public void onBackPressed(){if(tunerPage)leaveTuner(false);else if(demo||link!=null)disconnect();else super.onBackPressed();}
     void defaults(int slot,int id){
         type[slot]=id;enabled[slot]=false;Arrays.fill(values[slot],0);
@@ -411,13 +642,20 @@ public final class MainActivity extends Activity implements Link.Events {
     }
     void demo(){
         demo=editable=true;busy=false;n=9;selected=0;demoCtl=0;
-        for(int i=0;i<n;i++){order[i]=i;defaults(i,demoTypes[i]);}enabled[0]=true;
+        for(int i=0;i<n;i++){order[i]=i;defaults(i,demoTypes[i]);}enabled[0]=enabled[2]=enabled[3]=enabled[6]=true;
         connect.setText("Подключить");render(true);
     }
     void bad(){if(link!=null)link.close();closed("Ответ педали не распознан. Вернись на главный экран GP-5 и повтори.");}
     @Override public void reply(byte[] b){
         int cmd=Wire.u(b[1]);
+        if(cmd==54&&levels.ctlPending){levels.ctlReply(b,now());paintLevels();afterPoll();return;}
         if(cmd==1||cmd==3||cmd==4){telemetry(b);return;}
+        if(cmd==28&&levels.pending){
+            long t=now();levels.accept(b,t);paintLevels();
+            main.removeCallbacks(expireLevels);
+            main.postDelayed(expireLevels,Telemetry.Levels.STALE+5);
+            afterPoll();return;
+        }
         if(cmd==28){onPreset(b);return;}
         if(extra!=null){extra.reply(b);return;}
         if(cmd==24){
@@ -462,6 +700,7 @@ public final class MainActivity extends Activity implements Link.Events {
                 break;
             case PUBLISH:
                 PresetSync.Snapshot s=presets.shown;
+                levels.published(presets.preset,s.revision);
                 n=s.n;selected=s.selected;editable=s.editable;
                 System.arraycopy(s.type,0,type,0,n);
                 System.arraycopy(s.order,0,order,0,n);
@@ -487,7 +726,10 @@ public final class MainActivity extends Activity implements Link.Events {
         if(demo){
             if(cmd==21)values[selected][p]=v;
             if(cmd==22)enabled[selected]=v!=0;
-            if(cmd==23)defaults(selected,v);
+            if(cmd==23){
+                if(type[selected]!=v)demoCtl&=~(1<<selected);
+                defaults(selected,v);
+            }
             render(false);return;
         }
         if(link==null||tunerPage)return;
@@ -501,55 +743,22 @@ public final class MainActivity extends Activity implements Link.Events {
         });
     }
     void render(boolean reset){
-        heading.setText("Эффекты");int top=reset?0:scroll.getScrollY();
-        body.removeAllViews();
-        notice.setTextColor(demo?AMBER:editable?ACC:AMBER);
-        status(demo?"Деморежим  ·  Без связи с педалью":editable?"●  Frost  ·  Bluetooth MIDI":"Только чтение. Выйди из меню педали.");
-        meterRow();toolsRow();if(!demo)later(75);
-        LinearLayout h=box(0);h.addView(txt(demo?"Цепочка":presets.label(),18,WHITE,true),flex());
-        refresh=button(demo?"Выйти из демо":"Обновить",false,v->{if(demo)home("Педаль не подключена");else sync();});
-        h.addView(refresh);body.addView(h,fill());gap(body,10);
-        int pos=0;
-        for(int i=0;i<n;i++)if(order[i]==selected)pos=i;
-        for(int row=0;row<n/3;row++){
-            LinearLayout l=box(0);
-            for(int k=0;k<3;k++){
-                int j=row*3+k,s=order[j],id=type[s];boolean pick=selected==s;
-                if(k>0)gap(l,7);
-                LinearLayout tile=box(1);GradientDrawable bg=panel(pick?0xff1c393f:PANEL,12);
-                if(pick)bg.setStroke(dp(2),ACC);tile.setBackground(bg);
-                tile.setPadding(dp(11),dp(9),dp(7),dp(10));
-                TextView name=txt(id==255?"＋":fx(id)==null?"?":fx(id).optString("short"),15,pick||enabled[s]?WHITE:MUTED,true);
-                tile.addView(txt("0"+(j+1)+(id==255?"":enabled[s]?"  ● ВКЛ":"  ○ ВЫКЛ"),11,id==255?MUTED:enabled[s]?color(id):MUTED,true));gap(tile,5);tile.addView(name);
-                tile.setOnClickListener(v->{if(busy)return;selected=s;scroll.scrollTo(0,0);if(demo)render(true);else sync();});
-                tile.setFocusable(true);l.addView(tile,flex());
-            }
-            body.addView(l,fill());gap(body,7);
-        }
-        gap(body,10);
-        detail=box(1);detail.setBackground(panel(PANEL,19));detail.setPadding(dp(15),dp(16),dp(15),dp(15));body.addView(detail,fill());
-        int id=type[selected];JSONObject f=fx(id);
-        detail.addView(txt("БЛОК 0"+(pos+1)+(f==null?"":"   /   "+tr(groups.optString(f.optInt("category")))),11,color(id),true));gap(detail,7);
-        detail.addView(txt(fxName(id),20,WHITE,true));gap(detail,12);
-        LinearLayout actions=box(0);
-        if(f!=null){
-            TextView toggle=button(enabled[selected]?"Выключить":"Включить",!enabled[selected],v->set(22,0,enabled[selected]?0:1));
-            actions.addView(toggle,flex());gap(actions,8);
-        }
-        actions.addView(button(f==null?"Добавить эффект":"Заменить",f==null,v->{if(!busy&&editable)choose();}),flex());
-        detail.addView(actions,fill());
-        if(id==3&&!demo){
-            gap(detail,9);
-            detail.addView(button("Активный кабинет IR  ·  выбор",false,v->{
-                if(!busy&&extra==null)new Vault(this).cabinet(selected);
-            }),fill());
-        }
-        if(f!=null){
-            JSONArray params=f.optJSONArray("params");
-            for(int p=0;p<params.length();p++)param(p,params.optJSONObject(p));
-        }
-        gap(body,14);body.addView(txt(demo?"Изменения в деморежиме остаются на экране телефона.":"Изменения слышны сразу. Для записи нажми «Пресеты» → «Сохранить текущий пресет». При смене пресета цепочка обновится автоматически.",13,MUTED,false));
+        boolean changed=lastPreset!=presets.preset;lastPreset=presets.preset;
+        if(changed)foldedChain=false;
+        boolean openBrowser=selectEmpty==selected&&!changed&&type[selected]==255&&editable&&foreground;
+        selectEmpty=-1;
+        int top=reset||changed?0:scroll.getScrollY();
+        if(changed&&browser!=null)browser.dismiss();
+        head(true);tabs();
+        body.removeAllViews();body.setPadding(dp(14),dp(3),dp(14),dp(26));
+        status(demo||editable?"":"Только чтение. Выйди из меню педали.");
+        notice.setTextColor(AMBER);
+        marks=null;
+        Board board=new Board(this);board.preset();meterRow();
+        marks=new BlockMarks(this);board.chain();marks.update();
+        if(!demo)later(75);
         scroll.post(()->scroll.scrollTo(0,top));
+        if(openBrowser)choose();
     }
     String format(JSONObject p,int value){
         JSONArray a=p.optJSONArray("labels");
@@ -563,62 +772,30 @@ public final class MainActivity extends Activity implements Link.Events {
         if(original==presets.shown)return true;
         toast("Пресет или цепочка изменились. Выбери параметр ещё раз.");return false;
     }
-    void param(int index,JSONObject p){
-        final PresetSync.Snapshot shown=presets.shown;
-        int val=values[selected][index],lo=p.optInt("min"),hi=p.optInt("max"),step=Math.max(1,p.optInt("step",1));
-        gap(detail,17);
-        LinearLayout line=box(0);line.addView(txt(title(p.optString("name")),15,WHITE,false),flex());
-        TextView value=txt(format(p,val),15,ACC,true);line.addView(value);detail.addView(line,fill());
-        JSONArray labels=p.optJSONArray("labels");
-        if(labels!=null){
-            String[] list=new String[labels.length()];for(int i=0;i<list.length;i++)list[i]=title(labels.optString(i));
-            gap(detail,4);value.setText(format(p,val)+"  ▾");line.setMinimumHeight(dp(42));
-            line.setOnClickListener(v->{if(!busy&&editable)new AlertDialog.Builder(this).setTitle(title(p.optString("name"))).setSingleChoiceItems(list,val-lo,(d,j)->{d.dismiss();if(j+lo!=val&&sameView(shown))set(21,index,j+lo);}).show();});
-        }else{
-            LinearLayout ctr=box(0);
-            TextView minus=button("−",false,v->{if(val>lo)set(21,index,Math.max(lo,val-step));});
-            TextView plus=button("+",false,v->{if(val<hi)set(21,index,Math.min(hi,val+step));});
-            SeekBar bar=new SeekBar(this);bar.setMax(hi-lo);bar.setProgress(val-lo);
-            bar.setThumbTintList(ColorStateList.valueOf(ACC));bar.setProgressTintList(ColorStateList.valueOf(ACC));
-            bar.setContentDescription(title(p.optString("name")));bar.setEnabled(editable);
-            bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-                int snapped=val;
-                public void onStartTrackingTouch(SeekBar b){dragging=true;}
-                public void onProgressChanged(SeekBar b,int x,boolean user){
-                    if(!user)return;
-                    snapped=x==hi-lo?hi:Math.min(hi,lo+Math.round(x/(float)step)*step);value.setText(format(p,snapped));
-                }
-                public void onStopTrackingTouch(SeekBar b){
-                    dragging=false;if(busy||shown!=presets.shown){b.setProgress(val-lo);value.setText(format(p,val));return;}
-                    b.setProgress(snapped-lo);if(snapped!=val)set(21,index,snapped);
-                }
-            });
-            gap(detail,4);ctr.addView(minus,lp(dp(44),dp(44)));ctr.addView(bar,flex());ctr.addView(plus,lp(dp(44),dp(44)));detail.addView(ctr,fill());
-        }
-    }
     void choose(){
-        final PresetSync.Snapshot shown=presets.shown;
-        boolean has87=demo||presets.count>=87;
-        int offset=has87?4:3;
-        ArrayList<String> labels=new ArrayList<>();labels.add("★  Metal Zone");labels.add("★  FX81");labels.add("★  Black Pill");
-        if(has87)labels.add("★  Новое в FX87");
-        for(int i=0;i<groups.length();i++)labels.add(title(groups.optString(i)));
-        if(type[selected]!=255)labels.add("Убрать эффект");
-        new AlertDialog.Builder(this).setTitle("Группа эффектов").setItems(labels.toArray(new String[0]),(d,j)->{
-            if(!sameView(shown))return;
-            if(j>=groups.length()+offset){confirm(255);return;}
-            JSONArray group=j==0?new JSONArray(Arrays.asList(81,82,83,63)):j==1?new JSONArray(Arrays.asList(73,74,75,76,77,78,79,80)):j==2?new JSONArray(Arrays.asList(68,69,70,71,72)):has87&&j==3?new JSONArray(Arrays.asList(84,85,86)):picker.optJSONArray(j-offset);
-            ArrayList<Integer> ids=new ArrayList<>();ArrayList<String> names=new ArrayList<>();
-            for(int i=0;i<group.length();i++){
-                int id=group.optInt(i);if(fx(id)==null||(!has87&&id>=84))continue;ids.add(id);names.add(fxName(id));
-            }
-            new AlertDialog.Builder(this).setTitle(labels.get(j)).setItems(names.toArray(new String[0]),(a,k)->{if(sameView(shown))confirm(ids.get(k));}).show();
-        }).show();
+        if(!editable||busy||dragging)return;
+        if(browser!=null)browser.dismiss();
+        browser=new EffectBrowser(this);browser.show();
     }
     void confirm(int id){
         final PresetSync.Snapshot shown=presets.shown;
-        if(id==type[selected])return;
-        if(demo||type[selected]==255){set(23,0,id);return;}
-        new AlertDialog.Builder(this).setTitle(id==255?"Убрать эффект?":"Заменить эффект?").setMessage(fxName(type[selected])+"  →  "+fxName(id)+"\nТекущие параметры блока сбросятся.").setNegativeButton("Отмена",null).setPositiveButton("Применить",(d,j)->{if(sameView(shown))set(23,0,id);}).show();
+        final int slot=selected;final PresetSync session=presets;
+        final int current=type[slot];
+        if(id==current||!editable||busy||dragging||tunerPage||extra!=null)return;
+        boolean remove=id==255;
+        if(current==255||(demo&&!remove)){set(23,0,id);return;}
+        int pos=0;
+        while(pos<n&&order[pos]!=slot)pos++;
+        if(pos==n)return;
+        String message=remove
+            ?"Блок "+R8.num(pos+1)+"  ·  "+fxName(current)+"\n\nПараметры блока и его назначение CTL сбросятся."
+                +(current==3?" Файл IR останется в памяти.":current==33?" Модель усилителя останется в памяти.":"")
+            :fxName(current)+"  →  "+fxName(id)+"\nТекущие параметры блока сбросятся.";
+        prompt=new AlertDialog.Builder(this).setTitle(remove?"Удалить эффект?":"Заменить эффект?")
+            .setMessage(message).setNegativeButton("Отмена",null)
+            .setPositiveButton(remove?"Удалить":"Применить",(d,j)->{
+                if(session==presets&&slot==selected&&type[slot]==current&&sameView(shown))set(23,0,id);
+            }).show();
+        if(remove)prompt.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(0xffff999e);
     }
 }

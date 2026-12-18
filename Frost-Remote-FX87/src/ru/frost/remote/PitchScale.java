@@ -10,22 +10,32 @@ final class PitchScale extends View {
     private float cents;
     PitchScale(Context context){super(context);}
     void show(boolean available,float value){live=available;cents=value;invalidate();}
+    private final RectF rim=new RectF(-148,-148,148,148);
     @Override protected void onDraw(Canvas c){
-        super.onDraw(c);
-        float w=getWidth(),mid=w/2,span=(w-38*d)/2,y=36*d;
-        p.setColor(0xff233d48);c.drawRoundRect(19*d,y-2*d,w-19*d,y+2*d,2*d,2*d,p);
-        p.setColor(0xff23574f);c.drawRoundRect(mid-span*.08f,y-21*d,mid+span*.08f,y+13*d,4*d,4*d,p);
-        p.setStrokeCap(Paint.Cap.ROUND);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(12*d);
-        for(int i=-10;i<=10;i++){
-            float x=mid+span*i/10;
-            p.setStrokeWidth((i==0?2:1)*d);p.setColor(i==0?MainActivity.ACC:MainActivity.MUTED);
-            c.drawLine(x,y-(i%5==0?15:7)*d,x,y+6*d,p);
-            if(i%5==0)c.drawText((i>0?"+":"")+(i*5),x,y+30*d,p);
+        int save=c.save();float unit=Math.min(getWidth()/300f,getHeight()/114f);
+        c.translate(getWidth()/2f,getHeight()/2f+112*unit);c.scale(unit,unit);
+        p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeWidth(4);
+        p.setColor(0xff303e50);c.drawArc(rim,213,114,false,p);
+        p.setColor(MainActivity.ACC);c.drawArc(rim,266.58f,6.84f,false,p);
+        p.setTextSize(12);p.setTextAlign(Paint.Align.CENTER);
+        for(int i=-25;i<=25;i++){
+            c.save();c.rotate(i*2.28f);
+            boolean major=i%5==0,center=i==0;
+            p.setColor(center?MainActivity.ACC:major?MainActivity.MUTED:0xff52667c);
+            p.setStrokeWidth(center?2.5f:major?1.6f:1f);
+            c.drawLine(0,-141,0,major?-127:-135,p);
+            if(center||Math.abs(i)==25||Math.abs(i)==10){
+                c.translate(0,-164);c.rotate(-i*2.28f);p.setStyle(Paint.Style.FILL);p.setColor(center?MainActivity.ACC:MainActivity.MUTED);
+                c.drawText(i>0?"+"+i*2:""+i*2,0,5,p);p.setStyle(Paint.Style.STROKE);
+            }
+            c.restore();
         }
         if(live){
-            float x=mid+span*Math.max(-50,Math.min(50,cents))/50;
-            p.setColor(Math.abs(cents)<=3?MainActivity.ACC:MainActivity.AMBER);p.setStrokeWidth(3*d);
-            c.drawLine(x,y-25*d,x,y+9*d,p);c.drawCircle(x,y-25*d,5*d,p);
+            c.rotate(1.14f*Math.max(-50,Math.min(50,cents)));
+            int tint=Math.abs(cents)<=3?MainActivity.ACC:MainActivity.AMBER;
+            p.setColor(tint);p.setStrokeWidth(3.2f);c.drawLine(0,-148,0,-93,p);
+            p.setStyle(Paint.Style.FILL);c.drawCircle(0,-148,5,p);p.setColor(MainActivity.PANEL);c.drawCircle(0,-148,2,p);
         }
+        c.restoreToCount(save);
     }
 }

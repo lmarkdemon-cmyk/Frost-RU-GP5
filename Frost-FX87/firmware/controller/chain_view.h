@@ -11,7 +11,7 @@ enum { FROST_CHAIN_SMALL, FROST_CHAIN_MEDIUM, FROST_CHAIN_LARGE, FROST_CHAIN_SIZ
 #define FROST_CHAIN_VIEW_MAX 9u
 typedef struct {
     const uint8_t *types,*enabled,*order;   /* per stable slot id; order[position] = slot id */
-    unsigned count,selected;                 /* blocks, selected slot id */
+    unsigned count,selected,clips;           /* block count, selected id, peak bits by id */
 } FrostChainShow;
 static void text_big(int x,int y,const char *str,uint16_t color,int scale)
 {
@@ -53,6 +53,17 @@ static void chain_dot(int x,int y,uint16_t color)
 {rect(x+1,y,3,1,color);rect(x,y+1,5,3,color);rect(x+1,y+4,3,1,color);}
 static unsigned chain_position(const FrostChainShow *v,unsigned slot)
 {unsigned i;for(i=0;i<v->count;++i)if(v->order[i]==slot)return i;return 0;}
+#define CHAIN_CLIP_RED COLOR(225,18,40)
+/* A dark rim separates the warning from red distortion blocks. The small
+ * grid has only four pixels above its label. Keep the title and text clear. */
+static void chain_clip_badge(int x,int y,int small)
+{
+    int r=small?4:5,top=small?3:4;
+    round_fill(x-r-1,y-top-1,2*r+3,2*top+(small?2:3),4,BG);
+    round_fill(x-r,y-top,2*r+1,2*top+1,3,CHAIN_CLIP_RED);
+    rect(x-1,y-top+1,2,small?3:4,INK);
+    rect(x-1,y+2,2,small?1:2,INK);
+}
 /* One block in a grid: rounded box, focus ring when selected, bold short name. */
 static void chain_grid_block(const FrostChainShow *v,unsigned slot,int x,int y,int w,int h)
 {
@@ -60,7 +71,23 @@ static void chain_grid_block(const FrostChainShow *v,unsigned slot,int x,int y,i
     uint16_t color=empty?WIRE:effect_color(type);const char *name=frost_control_find(type)->short_name;
     if(slot==v->selected){round_fill(x-3,y-3,w+6,h+6,5,FOCUS);round_fill(x-1,y-1,w+2,h+2,4,BG);}
     round_box(x,y,w,h,3,on?color:BG,color);
-    text_bold(x+(w-(int)length(name)*7+1)/2,y+(h-7)/2,name,on?BG:MUTED);
+    {
+        int n=(int)length(name),ty=y+(h-7)/2;
+        uint16_t ink=on?BG:MUTED;
+        if(n*7-1<=w-2)text_bold(x+(w-n*7+1)/2,ty,name,ink);
+        else if(n*6-1<=w-2)text(x+(w-n*6+1)/2,ty,name,ink);
+        else{
+            /* MZ ULTRA needs a narrower space to fit a 46-pixel block. */
+            int i,dx=x+2;
+            for(i=0;i<n;++i){
+                char glyph[2]={name[i],0};
+                if(name[i]==' '){dx+=1;continue;}
+                if(dx+5>x+w-1)break;
+                text(dx,ty,glyph,ink);dx+=6;
+            }
+        }
+    }
+    if(v->clips&(1u<<slot))chain_clip_badge(x+w-4,y,h==15);
 }
 static void chain_small(const FrostChainShow *v)
 {
@@ -105,6 +132,7 @@ static void chain_large_side(const FrostChainShow *v,unsigned slot,int x)
     if(empty){round_box(x,23,30,24,4,BG,SELECTION);return;}
     round_box(x,23,30,24,4,on?chain_dim(color):BG,on?chain_dim(color):color);
     {const char *t=chain_category_short(type);text(x+(30-(int)length(t)*6+1)/2,32,t,on?INK:MUTED);}
+    if(v->clips&(1u<<slot))chain_clip_badge(x+26,23,0);
 }
 static void chain_large(const FrostChainShow *v)
 {
@@ -121,6 +149,7 @@ static void chain_large(const FrostChainShow *v)
         text(80-((int)length(cat)*6-1)/2,21,cat,ink);
         if(n*12-2<=74)text_big(80-(n*12-2)/2,33,name,ink,2);else text_bold(80-(n*7-1)/2,36,name,ink);
     }
+    if(v->clips&(1u<<slot))chain_clip_badge(116,16,0);
     {   /* page dots: one per block, the selected one white */
         int w=(int)v->count*9-4,x0=80-w/2;
         for(i=0;i<v->count;++i)chain_dot(x0+(int)i*9,61,i==pos?INK:CHAIN_DOT);

@@ -173,6 +173,7 @@ static void irl_sideband(const int32_t *in)
  * armed: everything but the tag may go out stale, the tag goes last). */
 #ifdef FROST_USB_AUDIO
 #include "usb_audio.h"
+#include "levels.h"
 extern volatile uint8_t dsp_ctl_direct_off;
 extern volatile uint32_t gp5_link_t_in,gp5_link_t_out;
 #endif
@@ -193,6 +194,8 @@ static void irl_work(const int32_t *rx,int32_t *tx)
     out[FROST_IRL_W_MAGIC]=(int32_t)FROST_IRL_MAGIC_N;out[FROST_IRL_W_FLAGS]=(int32_t)irl.ready;
 #ifdef FROST_USB_AUDIO
     usb_audio_link_block(in,out,t0);
+    frost_levels_push((uint32_t)in[FROST_IRL_W_FLAGS],(uint32_t)in[FROST_IRL_W_VERSIONS],
+                      (uint32_t)in[FROST_IRL_W_SIDE]);
     out[FROST_IRL_W_INFO]=(int32_t)dsp_ctl_direct_off;
 #endif
     out[FROST_IRL_W_SCALE]=(int32_t)irl.blocks;out[FROST_IRL_W_VERSIONS]=(int32_t)irl.refused;

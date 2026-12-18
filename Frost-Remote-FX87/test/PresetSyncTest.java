@@ -35,6 +35,7 @@ public final class PresetSyncTest {
         attach(s,f[0]);check(s.request()[2]==2);check(s.status(f[0][0])==PUBLISH);
         check(s.label().contains("05")&&s.preset==4&&s.shown.enabled[0]&&s.count==87);
         check(s.status(prefix(f[0][0],15))==NONE);
+        check(s.status(new byte[]{126,28,0})==RETRY&&!s.legacy()); // delayed meter rejection
         check(Arrays.equals(s.edit(126,22,0,0),new int[]{126,22,0,0,4,1,0,0,0}));
         byte[] moving=prefix(f[1][0],15);moving[5]=1;
         check(s.status(moving)==RETRY&&s.preset==4);

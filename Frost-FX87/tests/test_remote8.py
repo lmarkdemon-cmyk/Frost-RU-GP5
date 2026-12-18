@@ -63,6 +63,25 @@ class Remote8(unittest.TestCase):
         self.assertEqual(self.q(56,59)[10:16],b'RENAME')
         self.op(8,59,0,0,0,0,0,ok=3)
         a=self.q(24)[21+i];self.op(9);self.assertNotEqual(a,self.q(24)[21+i])
+    def test_ctl_dirty_tracks_the_latest_save_order_and_ir(self):
+        row=record(2,b'CAB')
+        self.write(13,row+bytes(2096))
+        self.op(1,0,0,1,0)
+        self.save(2)
+        def toggle(dirty):
+            self.op(9)
+            self.assertEqual(self.state()[11],dirty)
+        toggle(1)
+        self.save(2)                  # overwrite the same slot with CTL reversed
+        toggle(1);toggle(0)
+        self.op(2,1,0,*range(2,9))    # same slot IDs, different signal order
+        toggle(1);toggle(1)
+        self.op(2,*range(9))
+        self.assertEqual(self.state()[11],0)
+        self.op(4,3,1,0,*row[-4:])
+        toggle(1);toggle(1)
+        self.op(4,3,0,1,0,0,0,0)
+        self.assertEqual(self.state()[11],0)
     def test_chain(self):
         self.op(2,*[0]*9,ok=0)
         order=list(reversed(range(9)))

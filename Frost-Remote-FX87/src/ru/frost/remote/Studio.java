@@ -15,6 +15,7 @@ class Studio extends Extras {
     interface Choice {void pick(int value);}
     interface Label {void accept(String value);}
     interface Read {void got(Block block);}
+    interface Directory {void got(Entry[] entries);}
     Reply response;
     int waiting;
     State state;
@@ -41,14 +42,28 @@ class Studio extends Extras {
         super.clear();
     }
     void page(){content.removeAllViews();footer.removeAllViews();scroll.scrollTo(0,0);}
-    void tip(String s){content.addView(a.txt(s,14,MUTED,false),a.fill());a.gap(content,9);}
+    void tip(String s){
+        TextView text=a.txt(s,13,MUTED,false);text.setLineSpacing(a.dp(2),1);
+        content.addView(text,a.fill());a.gap(content,10);
+    }
+    TextView listButton(String title,boolean active,String icon,Runnable fn){
+        TextView button=a.button(title,false,v->{if(!pending)fn.run();});
+        button.setTextColor(active?ACC:WHITE);button.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        button.setCompoundDrawablesWithIntrinsicBounds(null,null,new Glyph(a,icon,active?ACC:MUTED,18),null);
+        button.setCompoundDrawablePadding(a.dp(6));
+        surface(button,active?ROW:PANEL,12,active);button.setMinHeight(a.dp(49));
+        return button;
+    }
     void item(String s,Runnable fn){
-        content.addView(a.button(s,false,v->{if(!pending)fn.run();}),a.fill());a.gap(content,7);
+        content.addView(listButton(s,false,"right",fn),a.fill());a.gap(content,6);
     }
     void pairButtons(String left,Runnable first,String right,Runnable second){
         LinearLayout l=a.box(0);
-        l.addView(a.button(left,false,v->{if(!pending)first.run();}),a.flex());a.gap(l,7);
-        l.addView(a.button(right,false,v->{if(!pending)second.run();}),a.flex());content.addView(l,a.fill());a.gap(content,8);
+        TextView one=a.button(left,false,v->{if(!pending)first.run();}),two=a.button(right,false,v->{if(!pending)second.run();});
+        one.setPadding(a.dp(7),a.dp(10),a.dp(7),a.dp(10));two.setPadding(a.dp(7),a.dp(10),a.dp(7),a.dp(10));
+        one.setTextSize(13);two.setTextSize(13);
+        l.addView(one,a.flex());a.gap(l,7);
+        l.addView(two,a.flex());content.addView(l,a.fill());a.gap(content,8);
     }
     void menu(String title,String[] items,Choice select){
         prompt=new AlertDialog.Builder(a).setTitle(title).setItems(items,(d,i)->{if(a.extra==this&&!pending)select.pick(i);})
@@ -96,6 +111,19 @@ class Studio extends Extras {
     void done(String msg){a.toast(msg);finishPage();}
     void change(int[] q){request(v->later(260,()->done("Команда принята. Для сохранения запиши пресет.")),q);}
     void readBlock(int id,Read cb){readPart(new Block(id),cb);}
+    void readDirectory(int kind,int slot,Entry[] list,Directory cb){
+        say("Читаю библиотеку   ·   "+(slot-1)+" / "+list.length,MUTED);
+        request(b->{
+            int count=Math.min(list.length-slot+1,4);
+            require(b.length==6+21*count&&u(b[3])==kind&&u(b[4])==slot&&b[5]==count);
+            for(int i=0;i<count;i++){
+                require(u(b[6+i*21])<=1);
+                list[slot-1+i]=new Entry(slot+i,b,6+i*21);
+            }
+            if(slot+count<=list.length)readDirectory(kind,slot+count,list,cb);
+            else cb.got(list);
+        },126,62,kind,slot);
+    }
     void readPart(Block b,Read cb){
         request(v->{if(b.accept(v))cb.got(b);else readPart(b,cb);},b.ask());
     }

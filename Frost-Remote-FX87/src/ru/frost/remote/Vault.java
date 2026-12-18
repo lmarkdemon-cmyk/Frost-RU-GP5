@@ -43,13 +43,14 @@ final class Vault extends Studio {
             if(b[5]!=0||b[6]!=0||b[7]==0)tip("Кабинет занят или недоступен. Проверь ячейку.");
             item("Вернуть встроенный IR 00",()->applyCab(slot,0,0));
             item("Все кабинеты",()->browse(2));
+            if(Library.hasBank(a))item("Celestion  ·  IR-2",()->{close();new Library(a).showBank();});
         },126,25,slot));
     }
     void home(){
         start("Память GP-5",this::hub);
     }
     void hub(){
-        page();progress="";say("FX87 RU R8   ·   "+a.presets.label(),ACC);
+        page();progress="";say("GP-5   ·   "+a.presets.label(),ACC);
         section("БИБЛИОТЕКА");
         pairButtons("63 модели NAM",()->browse(1),"42 кабинета IR",()->browse(2));
         item("Загрузить NAM, FCM или WAV",()->{close();new Library(a).show();});
@@ -72,16 +73,7 @@ final class Vault extends Studio {
     }
     void browse(int kind){
         page();
-        Entry[] entries=new Entry[kind==1?63:42];
-        catalog(kind,1,entries);
-    }
-    void catalog(int kind,int slot,Entry[] list){
-        say("Читаю библиотеку   ·   "+(slot-1)+" / "+list.length,MUTED);
-        request(b->{
-            int count=Math.min(list.length-slot+1,4);
-            require(b.length==6+21*count&&u(b[3])==kind&&u(b[4])==slot&&b[5]==count);
-            for(int i=0;i<count;i++)list[slot-1+i]=new Entry(slot+i,b,6+i*21);
-            if(slot+count<=list.length){catalog(kind,slot+count,list);return;}
+        readDirectory(kind,1,new Entry[kind==1?63:42],list->{
             page();int used=0;for(Entry e:list)if(e.used)used++;
             say((kind==1?"NAM":"IR")+"   ·   занято "+used+" из "+list.length,ACC);
             item("00   ·   Встроенный",()->assign(kind,0,0));
@@ -91,7 +83,7 @@ final class Vault extends Studio {
                 else{content.addView(a.txt(s,14,MUTED,false));a.gap(content,8);}
             }
             action("В память GP-5",false,this::hub);
-        },126,62,kind,slot);
+        });
     }
     void assign(int kind,int id,int crc){
         ArrayList<Integer> slots=new ArrayList<>();ArrayList<String> titles=new ArrayList<>();

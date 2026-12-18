@@ -197,16 +197,15 @@ class QuickPresetTests(unittest.TestCase):
         self.assertEqual(c.ge_dsp_global(1),0)
     def test_pedal_preset_navigation_queues_during_ir_load(self):
         c=self.lib
-        for control in ('foot','para'):
-            with self.subTest(control=control):
-                self.setUp();expected=self.two_custom_cabinets()
-                self.start_ir_load_until(25,2);c.qp_preset_home()
-                if control=='foot':c.ge_foot();c.ge_foot()
-                else:c.ge_turn(1);c.ge_turn(1)
-                self.assertEqual(c.qp_pending_preset(),27)  # 25 -> queued 26 -> queued 27
-                self.wait_for_selected_preset(27);self.settle();c.ge_pump(350)
-                self.assertEqual(c.ge_current_preset(),27)
-                self.assertEqual([c.ge_ir_coefficient(3,i) for i in range(512)],expected[27])
+        expected=self.two_custom_cabinets()
+        self.start_ir_load_until(25,2);c.qp_preset_home()
+        c.ge_foot();c.ge_foot()
+        self.assertEqual(c.qp_pending_preset(),255)
+        c.ge_turn(1);c.ge_turn(1)
+        self.assertEqual(c.qp_pending_preset(),27)  # 25 -> queued 26 -> queued 27
+        self.wait_for_selected_preset(27);self.settle();c.ge_pump(350)
+        self.assertEqual(c.ge_current_preset(),27)
+        self.assertEqual([c.ge_ir_coefficient(3,i) for i in range(512)],expected[27])
 
     def test_retain_mask_cannot_reuse_a_non_ir_slot(self):
         c=self.lib;self.load(0);q=bytearray(self.packet())

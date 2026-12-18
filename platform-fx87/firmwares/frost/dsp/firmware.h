@@ -13,6 +13,10 @@
 #endif
 #endif
 #define FROST_PROFILE_SLOT(slot,type,begin,end) frost_slot_load_note(slot,type,begin,end)
+#if defined(FROST_USB_AUDIO) && defined(FROST_IR_LINK)
+static void frost_slot_peak(unsigned slot,const float *mid,unsigned count);
+#define FROST_POST_SLOT(slot,x,n) frost_slot_peak(slot,x,n)
+#endif
 #define FROST_PROFILE_BLOCK(is_fallback) ((is_fallback)?++frost_load.current.fallback:++frost_load.current.profiled)
 #define FROST_LIBRARY_KERNELS_LATE 1
 #ifdef FROST_OVERLAYS
@@ -413,6 +417,32 @@ static const unsigned frost_bench_mute=1;
 static float frost_in_gain=1.0f,frost_in_gain_target=1.0f;
 static int32_t frost_global_gain_ddb;static uint32_t frost_global_mode;
 static float frost_bypass_mix;
+#if defined(FROST_USB_AUDIO) && defined(FROST_IR_LINK)
+/* Post-slot 0 dBFS warnings, not saturation: the float chain still has
+ * headroom. During a preset fade the route is not stable. An effect in
+ * bypass can still have a tail, but it is not an enabled signal stage. */
+FROST_AUDIO_RAM static void frost_slot_peak(unsigned slot,const float *mid,unsigned count)
+{
+    const FrostInstance *fx=&frost_chain.slots[slot];
+    unsigned i;
+    if(fx->wet_target==0.0f || fx->type==FROST_EMPTY || frost_chain.transition ||
+       (fx->type==FROST_IR && frost_ir_bypass) || (frost_global_mode&FROST_GLOBAL_BYPASS))return;
+    if(frost_side_used){
+        /* L=M+S, R=M-S. The louder channel has magnitude |M|+|S|. */
+        if(count>FROST_SIDE_BLOCK)count=FROST_SIDE_BLOCK;
+        for(i=0;i<count;++i)
+            if(__builtin_fabsf(mid[i])+__builtin_fabsf(frost_side[i])>=1.0f)break;
+    }else{
+        /* Drop the sign bit of each validated float, then compare to
+         * the shifted representation of 1.0f. No per-sample FP compare. */
+        for(i=0;i<count;++i){
+            union {float f;uint32_t u;} v;
+            v.f=mid[i];if((v.u<<1)>=0x7f000000u)break;
+        }
+    }
+    if(i<count)FROST_IRL->level_collect|=1u<<slot;
+}
+#endif
 /* Continue the chain/IR transport while crossfading to dry. Tuner and numeric
  * safety mutes take priority. No effect targets or histories are replaced. */
 FROST_DSP_RAM static void frost_bypass_blend(const float *dry,float *wet)
@@ -512,6 +542,12 @@ FROST_HOT FROST_CORE __attribute__((noinline)) FROST_AUDIO_RAM static void fw_pr
     unsigned recall=frost_chain.recall_token,phase=frost_chain.transition,position=frost_chain.fade_position;
     frost_side=side;   /* beta.14: this block's stereo side signal (engine/stereo.h) */
     if(g!=frost_in_gain_target){float d=frost_in_gain_target-g;g=d<1e-4f && d>-1e-4f?frost_in_gain_target:g+0.25f*d;frost_in_gain=g;}
+#if defined(FROST_USB_AUDIO) && defined(FROST_IR_LINK)
+    /* Meter commands run between blocks. Reuse the Q31 peak detector for
+     * this block, then restore the lifetime maximum for diagnostics. */
+    uint32_t previous_input_peak=frost_input_meter.peak;
+    frost_input_meter.peak=0;
+#endif
     for(i=0;i<GP5_BLOCK;++i){
         float input=frost_input_sample(&frost_input_meter,in[i]);
 #ifdef FROST_AUDIO_ADC
@@ -520,6 +556,11 @@ FROST_HOT FROST_CORE __attribute__((noinline)) FROST_AUDIO_RAM static void fw_pr
         (void)input;dry[i]=(float)((int)((sample_number++)&255u)-128)*0.001f;
 #endif
     }
+#if defined(FROST_USB_AUDIO) && defined(FROST_IR_LINK)
+    /* g is positive and constant across this block. */
+    FROST_IRL->level_dry=(float)frost_input_meter.peak*(1.0f/2147483648.0f)*g;
+    if(previous_input_peak>frost_input_meter.peak)frost_input_meter.peak=previous_input_peak;
+#endif
     /* Nonzero fault counter = silent. The guarded core returns independently of
      * saturation. Line-test builds resume after a numeric fault unless faults
      * repeat or the output never opened (fault_recovery.h); other builds stay

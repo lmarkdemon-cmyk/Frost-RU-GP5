@@ -65,12 +65,12 @@ class TunerUiTests(unittest.TestCase):
         c.ge_foot_edge(1,50);c.ge_foot_edge(0,701);self.run_for(20)
         self.assertEqual(c.ge_view(),TUNER)
         self.assertEqual([c.ge_actual_enabled(i) for i in range(6)],before)
-    def test_preset_view_tap_is_next_preset_and_hold_is_tuner(self):
+    def test_preset_view_tap_keeps_preset_and_hold_is_tuner(self):
         c=self.lib
         for i in (1,3):self.assertEqual(c.ge_flash_save(i),1);self.settle()
         c.ge_long_press();settings_nav.set_value(c,settings_nav.HOME,1);settings_nav.leave(c);self.settle()
         self.assertEqual(c.ge_view(),PHOME);cur=c.ge_current_preset()
-        c.ge_foot();self.settle();self.assertNotEqual(c.ge_current_preset(),cur);cur=c.ge_current_preset()
+        c.ge_foot();self.settle();self.assertEqual(c.ge_current_preset(),cur)
         c.ge_foot_hold();self.assertEqual(c.ge_view(),TUNER);self.assertEqual(c.ge_current_preset(),cur)   # hold: no preset change
         c.ge_foot();self.assertEqual(c.ge_view(),PHOME)
     def test_stomp_view_hold(self):

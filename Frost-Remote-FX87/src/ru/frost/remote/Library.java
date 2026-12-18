@@ -8,6 +8,8 @@ import android.provider.OpenableColumns;
 import android.view.*;
 import android.widget.*;
 import android.text.InputFilter;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import static ru.frost.remote.MainActivity.*;
@@ -21,14 +23,36 @@ final class Library extends Studio implements LocalConverter.Events {
     boolean verifying;
     byte[] record,meta;
     CheckBox full;EditText name;TextView slotText;ProgressBar bar;
+    CabinetBank bank;
+    boolean inBank;
+    int model=-1,bankScroll;
+    R8.Entry[] directory;
     Library(MainActivity a){super(a);}
+    static boolean hasBank(MainActivity a){
+        try(InputStream in=a.getAssets().open(CabinetBank.FILE)){return true;}
+        catch(IOException absent){return false;}
+    }
     void show(){
         open("NAM и IR");
-        say(a.demo?"Демо · Можно проверить конвертацию без записи.":"Подготовка файла выполняется на телефоне.",MUTED);
         start();
     }
+    void showBank(){open("NAM и IR");collection();}
+    @Override void closePage(){
+        if(pending)return;
+        if(model>=0){collection();return;}
+        if(inBank){start();return;}
+        super.closePage();
+    }
+    void resetBank(){
+        model=-1;slot=1;kind=2;record=meta=null;directory=null;
+        slotText=null;bar=null;label=null;uri=null;verifying=false;
+    }
     void start(){
-        content.removeAllViews();footer.removeAllViews();
+        page();resetBank();inBank=false;bankScroll=0;
+        say(a.demo?"Демо · Без записи на педаль":"Подготовка файлов на телефоне",MUTED);
+        if(hasBank(a)){
+            content.addView(CabinetViews.card(a,-1,v->{if(!pending)collection();}),a.fill());
+        }
         section("УСИЛИТЕЛЬ  ·  NAM");
         note("Модели NAM A2 WaveNet преобразуются в формат Frost. Звучание может отличаться от оригинала. Готовые .fcm загружаются напрямую.");
         section("КАБИНЕТ  ·  IR");
@@ -40,6 +64,51 @@ final class Library extends Studio implements LocalConverter.Events {
             btn("Посмотреть усилители",()->browse(1));btn("Посмотреть кабинеты",()->browse(2));
         }
         action("Выбрать файл на телефоне",true,this::pick);
+    }
+    void collection(){
+        if(pending)return;
+        if(bank==null){
+            try(InputStream in=a.getAssets().open(CabinetBank.FILE)){bank=new CabinetBank(in);}
+            catch(IOException ex){start();say("Не удалось проверить коллекцию IR-2.",AMBER);return;}
+        }
+        page();resetBank();inBank=true;
+        say("Celestion  ·  IR-2   /   9 кабинетов",ACC);
+        for(int i=0;i<CabinetBank.models.length;i++){
+            final int id=i;
+            content.addView(CabinetViews.card(a,id,v->{
+                if(!pending){bankScroll=scroll.getScrollY();chooseModel(id);}
+            }),a.fill());
+            a.gap(content,6);
+        }
+        scroll.post(()->{if(inBank&&model<0)scroll.scrollTo(0,bankScroll);});
+    }
+    void chooseModel(int id){
+        model=id;kind=2;label=CabinetBank.models[id].key;record=bank.records[id];
+        page();details();
+        if(a.demo){
+            say("Celestion  ·  IR-2   /   Демо",ACC);
+            tip("Подключи GP-5, чтобы записать этот кабинет в память педали.");
+            action("Все кабинеты IR-2",false,this::collection);return;
+        }
+        readDirectory(2,1,new R8.Entry[42],list->{
+            directory=list;
+            int pick=CabinetBank.preferred(list,record);
+            if(pick!=0){slot=pick;lookup();return;}
+            // Never preselect an occupied slot for replacement when the bank is full.
+            say("Все 42 ячейки заняты",AMBER);
+            tip("Выбери, какой кабинет заменить. Перед записью появится подтверждение.");
+            action("Выбрать ячейку",true,this::selectSlot);
+            action("Все кабинеты IR-2",false,this::collection);
+        });
+    }
+    void details(){
+        CabinetBank.Model m=CabinetBank.models[model];
+        content.addView(CabinetViews.card(a,model,null),a.fill());a.gap(content,10);
+        tip("Микрофон   ·   "+m.mic);
+        section("АЧХ   ·   дБ / Гц");
+        content.addView(new CabinetViews.Graph(a,record,CabinetViews.COLORS[model]),a.lp(-1,a.dp(146)));
+        a.gap(content,9);tip("Пик принят за 0 дБ   ·   512 отсчётов");
+        tip("Имя на педали   ·   "+label);
     }
     void note(String text){content.addView(a.txt(text,15,MUTED,false),a.fill());a.gap(content,10);}
     void btn(String title,Runnable fn){content.addView(a.button(title,false,x->fn.run()),a.fill());a.gap(content,9);}
@@ -101,13 +170,14 @@ final class Library extends Studio implements LocalConverter.Events {
     }
     String tag(){return (kind==1?"NAM ":"IR ")+String.format(Locale.ROOT,"%02d",slot);}
     void lookup(){
+        if(a.demo||pending||slot<1||slot>(kind==1?63:42))return;
         verifying=false;meta=null;say("Проверяю "+tag()+"…",MUTED);send(126,50,kind,slot);
     }
     void selectSlot(){
         int n=kind==1?63:42;
-        String[] opts=new String[n];for(int j=0;j<n;j++)opts[j]=String.format(Locale.ROOT,"%02d",j+1);
-        prompt=new AlertDialog.Builder(a).setTitle("Ячейка "+(kind==1?"NAM":"IR")).setSingleChoiceItems(opts,slot-1,(d,i)->{
-            d.dismiss();slot=i+1;lookup();
+        String[] opts=new String[n];for(int j=0;j<n;j++)opts[j]=directory==null?R8.num(j+1):directory[j].title();
+        prompt=new AlertDialog.Builder(a).setTitle("Ячейка "+(kind==1?"NAM":"IR")).setSingleChoiceItems(opts,meta==null?-1:slot-1,(d,i)->{
+            d.dismiss();if(a.extra!=this||pending)return;slot=i+1;lookup();
         }).setNegativeButton("Отмена",null).show();
     }
     String oldName(){
@@ -115,16 +185,19 @@ final class Library extends Studio implements LocalConverter.Events {
         String old=new String(meta,10,end-10,StandardCharsets.US_ASCII).trim();return old.isEmpty()?"Без имени":old;
     }
     void showSlot(){
-        content.removeAllViews();footer.removeAllViews();scroll.scrollTo(0,0);
+        page();
         boolean used=meta[5]!=0;
-        say(used?"Ячейка занята":"Свободная ячейка",used?AMBER:ACC);
+        boolean same=model>=0&&RemoteWire.matches(meta,record);
+        if(directory!=null)directory[slot-1]=new R8.Entry(slot,meta,5);
+        say(same?"Уже в памяти   ·   "+tag():used?"Ячейка занята":"Свободная ячейка",used&&!same?AMBER:ACC);
+        if(model>=0)details();
         section("ЯЧЕЙКА НА GP-5");
         LinearLayout row=a.box(0);row.addView(a.button("−",false,x->{if(slot>1){slot--;lookup();}}));
         a.gap(row,8);slotText=a.button(tag()+"   ▾",false,x->selectSlot());row.addView(slotText,a.flex());a.gap(row,8);
         row.addView(a.button("+",false,x->{if(slot<(kind==1?63:42)){slot++;lookup();}}));content.addView(row,a.fill());
         a.gap(content,16);content.addView(a.txt(used?oldName():"Свободно",23,WHITE,true));
-        if(record!=null){
-            section("С ТЕЛЕФОНА");note(label+"  ·  "+record.length+" байт");
+        if(record!=null&&!same){
+            if(model<0){section("С ТЕЛЕФОНА");note(label+"  ·  "+record.length+" байт");}
             if(used)note("После замены изменится звук всех пресетов, использующих эту ячейку.");
             bar=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(record.length);content.addView(bar,a.fill());
             action(used?"Заменить в "+tag():"Записать в "+tag(),true,this::write);
@@ -137,9 +210,10 @@ final class Library extends Studio implements LocalConverter.Events {
                 }
                 if(!found)note("Добавь блок "+(kind==1?"NAM":"IR")+" в цепочку и вернись сюда для выбора.");
             }
-            btn(kind==1?"К кабинетам IR":"К усилителям NAM",()->browse(3-kind));
+            if(model<0)btn(kind==1?"К кабинетам IR":"К усилителям NAM",()->browse(3-kind));
         }
-        action("Выбрать другой файл",false,this::pick);
+        if(model>=0)action("Все кабинеты IR-2",false,this::collection);
+        else action("Выбрать другой файл",false,this::pick);
     }
     void apply(int block){
         if(meta==null||meta[5]!=1||u(meta[3])!=kind||u(meta[4])!=slot){lookup();return;}
@@ -152,7 +226,10 @@ final class Library extends Studio implements LocalConverter.Events {
         });
     }
     void write(){
-        if(meta==null||record==null){lookup();return;}
+        if(a.demo||pending||record==null)return;
+        if(meta==null||u(meta[3])!=kind||u(meta[4])!=slot||slot<1||slot>(kind==1?63:42)){lookup();return;}
+        if(model>=0&&RemoteWire.matches(meta,record)){showSlot();return;}
+        if(record.length!=(kind==2?1048:400)||!RemoteWire.goodCRC(record,0)){error("Повреждены данные файла.");return;}
         boolean used=meta[5]!=0;
         confirm(used?"Заменить «"+oldName()+"»?":"Записать в "+tag()+"?",label+" → "+tag()+(used?"\nСтарый файл будет заменён во всех пресетах.":"")+"\nНе отключай питание до проверки.",used?"Заменить":"Записать",()->{
             token=1+new Random().nextInt(255);offset=0;keep(true);bar.setProgress(0);
@@ -167,6 +244,14 @@ final class Library extends Studio implements LocalConverter.Events {
     }
     @Override void error(String s){
         keep(false);super.error(s);
+        if(model>=0){
+            page();details();
+            if(!a.demo){
+                if(directory==null)action("Прочитать ячейки",true,()->chooseModel(model));
+                else action("Проверить ячейку",true,this::lookup);
+            }
+            action("Все кабинеты IR-2",false,this::collection);return;
+        }
         if(meta==null&&record==null&&slotText!=null&&!a.demo&&uri==null){
             content.removeAllViews();footer.removeAllViews();action("Повторить запрос",true,this::lookup);action("Другой файл",false,this::pick);
         }
@@ -182,12 +267,13 @@ final class Library extends Studio implements LocalConverter.Events {
             a.selected=target;close();a.toast("Педаль приняла выбор. Сохрани звук в разделе «Пресеты».");a.sync();return;
         }
         if(cmd==50){
-            if(b.length!=26||u(b[3])!=kind||u(b[4])!=slot){error("Ответ о другой ячейке.");return;}
+            if(b.length!=26||u(b[3])!=kind||u(b[4])!=slot||u(b[5])>1){error("Неверный ответ о ячейке.");return;}
             meta=b;
             if(verifying){
                 verifying=false;keep(false);
                 if(!RemoteWire.matches(b,record)){error("Запись не подтверждена. Проверь ячейку.");return;}
-                record=null;showSlot();say("Записано и проверено  ·  "+tag(),ACC);
+                if(model<0)record=null;
+                showSlot();say("Записано и проверено  ·  "+tag(),ACC);
             }else showSlot();
             return;
         }

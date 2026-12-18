@@ -61,6 +61,16 @@ void usb_audio_link_block(const int32_t *in,int32_t *out,uint32_t t)
 API void ln_media_dma_error(void){irl_host_dma_error=1;}
 API unsigned ln_media_blocks(void){return media_blocks;}
 API void ln_media_play(unsigned word){media_play=word;}
+API void ln_media_level_pair(uint16_t input,uint16_t output)
+{
+    frost_levels_init(0);
+    FROST_IRL->level_in=input;FROST_IRL->level_out=output;
+}
+API unsigned ln_media_levels(unsigned time)
+{
+    frost_levels_tick(time);
+    return (levels.valid<<16)|(levels.code[1]<<8)|levels.code[0];
+}
 API unsigned ln_media_record(unsigned i){return media_record[i];}
 API unsigned ln_media_received(unsigned i){return FROST_IRL->frame_ok?FROST_MEDIA_PLAY[i]:0;}
 API void ln_media_overwrite_rx(void){for(unsigned i=0;i<64;++i)memset((uint8_t *)frost_irl_host_rx+FROST_IRL->rxoff+4u*(FROST_IRL_W_USB+i),0,4);}

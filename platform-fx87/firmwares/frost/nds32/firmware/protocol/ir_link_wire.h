@@ -39,6 +39,19 @@
 #define FROST_IRL_W_SIDE 2u       /* D: bit31 valid, bits 0..3 stream, 4..7 chunk, 8..15 version. N: ctl cycles */
 #define FROST_IRL_W_SCALE 3u      /* D: float bits of the chunk's coefficient scale. N: ctl blocks */
 #define FROST_IRL_W_VERSIONS 4u   /* D: current versions v0 | v1 << 8. N: frames refused */
+/* R11 media frames, DSP -> controller only. A marked FLAGS word carries
+ * unsigned block peaks in the upper halves of FLAGS (post-gain input)
+ * and VERSIONS (final stereo max). Q15 magnitudes, 0..32768 inclusive.
+ * Old receivers mask off these bits. The marker distinguishes a silent
+ * input from a legacy DSP. Packet sizes and IR version bytes stay fixed. */
+#define FROST_IRL_LEVEL_MASK 0xfcu
+#define FROST_IRL_LEVEL_MARK 0xb4u
+/* R13 media D -> N: SIDE[24:16] reports post-effect full-scale peaks
+ * by physical slot, SIDE[30:25] identifies support even on silent frames.
+ * Bit 31 and the low half still belong to the IR coefficient sideband. */
+#define FROST_IRL_CLIP_SHIFT 16u
+#define FROST_IRL_CLIP_MASK (0x3fu<<25)
+#define FROST_IRL_CLIP_MARK (0x2du<<25)
 #define FROST_IRL_W_INFO 5u       /* D: DSP cycles. N: USB direct-off in media profile, otherwise 0 */
 #define FROST_IRL_W_TAPS 6u       /* D: 32 words = 64 int16 taps (tap 2i low half). N: 0 */
 #define FROST_IRL_W_AUDIO 38u     /* 64 int32 per stream: D Q23 input, N raw sums */

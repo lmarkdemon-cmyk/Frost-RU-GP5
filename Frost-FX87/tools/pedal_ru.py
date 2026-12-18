@@ -104,6 +104,7 @@ VALUE|ЗНАЧ.
 EDIT|ПРАВ.
 PRESS TO OPEN|НАЖАТЬ ДЛЯ ВХОДА
 SETLIST VIEW ONLY|ТОЛЬКО ДЛЯ СЕТ-ЛИСТА
+STOMP VIEW ONLY|ТОЛЬКО НА ЭКРАНЕ БЛОК
 TAP SETS EVERY TEMPO FX|ТЕМП ДЛЯ ВСЕХ ЭФФЕКТОВ
 TAP SETS SELECTED FX|ТЕМП ВЫБРАННОГО ЭФФЕКТА
 PRESS TO SAVE AND EXIT|НАЖАТЬ: СОХРАНИТЬ И ВЫЙТИ
@@ -120,7 +121,8 @@ CANNOT BE UNDONE|ОТМЕНИТЬ БУДЕТ НЕЛЬЗЯ
 PRESETS ARE KEPT|ПРЕСЕТЫ СОХРАНЯТСЯ
 PRESETS|ПРЕСЕТЫ
 NO PRESET|НЕТ ПРЕСЕТА
-PARA / FOOT: NEXT PRESET|PARA / ПЕДАЛЬ: СЛЕДУЮЩИЙ
+PARA: PRESET  FOOT: CTL|PARA: ПРЕСЕТ  ПЕДАЛЬ: CTL
+PARA: PRESET  CTL: EMPTY|PARA: ПРЕСЕТ  CTL: ПУСТО
 UPDATING|ОБНОВЛЕНИЕ
 PLEASE WAIT|ПОДОЖДИТЕ
 NO SETLIST|НЕТ СЕТ-ЛИСТА
