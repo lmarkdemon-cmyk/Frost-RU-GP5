@@ -6,3 +6,8 @@ platform-fx87/platform/dsp/link.ld -text whitespace=cr-at-eol
 tools/gp5-recovery/START.cmd text eol=crlf
 docs/downloads/*.zip binary
 Frost-Remote-FX87/assets/*.png binary !eol
+Frost-Drums-FX87/assets/** -text
+Frost-Drums-FX87/assets/*.png binary
+Frost-Drums-FX87/assets/*.fdk binary
+downloads/*.apk binary
+downloads/*.wav binary

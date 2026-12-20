@@ -1,0 +1,8 @@
+.local-signing/
+dist/
+out/
+__pycache__/
+assets/ir2.bin
+*.p12
+*.pass
+*.frostbackup

@@ -1,0 +1,21 @@
+Virtuosity Drums — acoustic kit for Frost Drums
+Versilian Studios and Karoryfer Samples. Performance by Austin McMahon.
+CC0 1.0 Universal. See Virtuosity-CC0.txt.
+https://github.com/sfzinstruments/virtuosity_drums/tree/9f04cf9a734527edfbb0a4eee1f674e45bbf71bc
+Mid microphones, two dynamic layers. Trimmed, mixed to mono, peak matched, filtered, resampled, faded and converted to PCM16.
+Samples/mid/kick/mid_kick_snon_vl3_rr1.flac
+Samples/mid/kick/mid_kick_snon_vl4_rr1.flac
+Samples/mid/snare/mid_snare_center_vl25.flac
+Samples/mid/snare/mid_snare_center_vl36.flac
+Samples/mid/hh/mid_hh_closed_vl3_rr1.flac
+Samples/mid/hh/mid_hh_closed_vl4_rr1.flac
+Samples/mid/hh/mid_hh_open_vl3_rr1.flac
+Samples/mid/hh/mid_hh_open_vl4_rr1.flac
+Samples/mid/ltom/mid_ltom_center_vl11.flac
+Samples/mid/ltom/mid_ltom_center_vl16.flac
+Samples/mid/htom/mid_htom_center_vl11.flac
+Samples/mid/htom/mid_htom_center_vl16.flac
+Samples/mid/crash/mid_crash_crash_vl2_rr1.flac
+Samples/mid/crash/mid_crash_crash_vl3_rr1.flac
+Samples/mid/ride/mid_ride_ride_vl2_rr1.flac
+Samples/mid/ride/mid_ride_ride_vl3_rr1.flac
