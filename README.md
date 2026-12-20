@@ -7,6 +7,15 @@
   <em>Заставка GP-5 · 78 кадров · 3,12 с</em>
 </p>
 
+## Для репетиций
+
+| Отдельная ветка | Что внутри | Скачать |
+| --- | --- | --- |
+| [Frost Drums 1.4.0](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/tree/drums-1.4.0) | Android, 120 ритмов, генератор минусовок, гриф, запись и лупер. Работает и без GP-5. | [APK](https://raw.githubusercontent.com/lmarkdemon-cmyk/Frost-RU-GP5/refs/heads/drums-1.4.0/downloads/Frost-Drums-1.4.0.apk) · [Инструкция](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/blob/drums-1.4.0/Frost-Drums-FX87/README.md) · [Демо WAV](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/tree/drums-1.4.0/downloads) |
+| [FX87 R15.1 · экспериментальная](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/tree/fx87-r15.1-bt) | Bluetooth-аудио и управление Remote одновременно. Только контроллер для **FX87 с DSP R13**. | [Условия установки и BIN](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/blob/fx87-r15.1-bt/README.md) |
+
+Установка Frost Drums не требует обновления педали. R15.1 нельзя устанавливать напрямую на заводскую прошивку. Для R14 и обычного Remote используй таблицу ниже.
+
 ## Скачать FX87 R14 · limin
 
 | Что установлено сейчас | Какой файл нужен | Что он обновляет |
