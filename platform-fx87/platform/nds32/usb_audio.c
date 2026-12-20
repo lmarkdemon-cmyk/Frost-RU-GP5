@@ -256,6 +256,7 @@ static void rec_packet(unsigned ep)              /* the last recording packet wa
 
 /* ---- the link's handler, once a block, after the firmware's on_block ---- */
 
+#include "bt/bt_pcm.h"
 void usb_audio_link_block(const int32_t *in, int32_t *out, uint32_t t0)
 {
     uint32_t c0 = __nds32__mfsr(NDS32_SR_PFMC0), c;
@@ -270,6 +271,7 @@ void usb_audio_link_block(const int32_t *in, int32_t *out, uint32_t t0)
     rec_given = 0;
 #endif
     play_block(out + GP5_USB_PLAY_AT, t0);
+    bt_pcm_mix64(out + GP5_USB_PLAY_AT);
     c = __nds32__mfsr(NDS32_SR_PFMC0) - c0;
     usb_audio_cycles = c;
     if (c > usb_audio_worst) usb_audio_worst = c;

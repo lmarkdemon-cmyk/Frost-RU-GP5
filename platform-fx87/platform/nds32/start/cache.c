@@ -15,7 +15,7 @@ static const struct region regions[] = {
     { 0x20000000u, 0x00048000u, ENTRY(0x20000000u, 5u, 3u) },   /* RAM: cached */
     { 0x40000000u, 0x1FFFFFFFu, ENTRY(0x40000000u, 0u, 3u) },   /* peripherals: never cached */
     { 0x60000000u, 0x1FFFFFFFu, ENTRY(0x60000000u, 5u, 3u) },
-    { 0x80000000u, 0x00008000u, ENTRY(0x20048000u, 0u, 3u) },   /* uncached view of RAM at 0x20048000 */
+    { 0x80000000u, 0x00008000u, ENTRY(0x20038000u, 0u, 3u) },   /* uncached view of RAM at 0x20038000 */
 };
 
 void gp5_cache_on(void)

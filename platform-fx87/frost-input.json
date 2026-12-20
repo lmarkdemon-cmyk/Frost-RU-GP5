@@ -241,7 +241,7 @@
     "firmware/controller/remote_host.h": "26cf4d5eb4a6a0fd25e2a9917ae083b5095b33d6b8916079bde04554fcfd5a33",
     "firmware/controller/ru_table.h": "dd3fd5a61cc5ad7dd4ce76395e9515686316bb217da1703ae2e99c55150a293a",
     "firmware/controller/setlist.h": "f532fce5df23fde32ae47da848a873878cfea242cb10e92fe38b702908ae28f0",
-    "firmware/controller/slot_editor.h": "1d60d2bb915fd0438e149e09a0513ee9dcb7f94074e033243ba9686484d39589",
+    "firmware/controller/slot_editor.h": "92f89ecc966c14429e8da05bdbd7a103ff4311bdffb57842cf727f769c595ee5",
     "firmware/controller/slot_transport.inc": "5d21ec35bea7f22dfbce936ea3df80d9b2e732ece47e3ae3b66c93779bd1525f",
     "firmware/controller/test_bank.h": "8ff30d233c158279e3aea095457a4358bb3745b3b70119005e44201bace2d7f2",
     "firmware/controller/transport.inc": "152f72f9c2c09db30063f8f1081f989c99d968c7e92469b30a711854a5aa8c94",

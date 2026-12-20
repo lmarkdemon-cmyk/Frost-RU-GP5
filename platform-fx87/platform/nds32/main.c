@@ -197,16 +197,14 @@ static void fill_rect(unsigned x, unsigned y, unsigned w, unsigned h, uint16_t c
     for (j = 0; j < h; j++) lcd_dat(row, w * 2);
 }
 
-#include "intro.h"
+#include "intro_decode.h"
+extern void r15_radio_poll(void);
 static void draw_intro(unsigned frame)
 {
-    const unsigned char *src=intro_pixels+frame*W*H;
+    IntroDecoder d; intro_begin(&d,frame);
     set_window(0,W-1,0,H-1);
     for(unsigned y=0;y<H;y++){
-        for(unsigned x=0;x<W;x++){
-            uint16_t c=intro_palette[*src++];
-            row[2*x]=(uint8_t)(c>>8);row[2*x+1]=(uint8_t)c;
-        }
+        intro_row(&d,row);
         lcd_dat(row,W*2);
     }
 }
@@ -262,6 +260,7 @@ static char *hex(char *p, uint32_t v, unsigned digits)
 
 /* Control map, confirmed on hardware with an input monitor (2026-11-09) */
 #define FOOT_PIN  GP5_PIN(17)    /* port A: foot switch, active low */
+static int skip_boot_para;
 #define PARA_PIN  GP5_PIN(6)     /* port B: PARA knob push button, active low */
 #define ENC_PINS  (GP5_PIN(2) | GP5_PIN(3))   /* port B: PARA knob quadrature (both high at a detent) */
 
@@ -449,7 +448,7 @@ static void monitor(void)
         ab = enc_lab;
 
         usb_midi_poll();
-        usb_audio_poll();ble_poll();
+        usb_audio_poll();r15_radio_poll();
         host_asked = 0;
         for(unsigned port=0;port<2u;++port){
         proto_port=(uint8_t)port;
@@ -541,6 +540,7 @@ static void monitor(void)
         }
 
         foot = !(a & FOOT_PIN); para = !(b & PARA_PIN);
+        if (skip_boot_para) { skip_boot_para=para; para=0; }
         if (foot != lfoot) {
             midi_send(foot ? 0x90 : 0x80, 60, foot ? 100 : 0);
             if (foot) fw_foot(); else fw_foot_release();
@@ -614,17 +614,19 @@ int main(void)
     gp5_tick_setup();                            /* timer 1, 1 ms (hal/tick.c) */
     GIE_ENABLE();
     NVIC_EnableIRQ(0);                           /* the timer-1 interrupt line */
-    /* Preserve GIF timestamps. Limit waiting even if the clock stalls. */
+    /* R15 uses every other frame at 12.5 fps for the same 3120 ms. Limit waiting even if the clock stalls. */
     {
         uint32_t start=gp5_ms();
-        for(unsigned frame=1;frame<=78;frame++){
+        for(unsigned frame=1;frame<=INTRO_FRAMES;frame++){
             unsigned guard=0;
-            while((uint32_t)(gp5_ms()-start)<40u*frame && guard++<45u)delay_ms(1);
-            if(frame<78)draw_intro(frame);
+            while((uint32_t)(gp5_ms()-start)<80u*frame && guard++<85u)delay_ms(1);
+            if(frame<INTRO_FRAMES)draw_intro(frame);
         }
     }
     gp5_stage = 8;
-    gp5_bt_start();
+    /* Keep PARA down until the end of the intro to skip both radios for this boot. */
+    if (gp5_reg_get(GP5_GPIO_B_IN) & PARA_PIN) gp5_bt_start();
+    else skip_boot_para=1;
     usb_midi_init();                             /* attaches to the host (D+ pull-up) */
     dsp_link_init();
     knob_init();

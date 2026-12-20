@@ -1,0 +1,147 @@
+"""Pack every other frame of Frost RU's RGB565 intro, preserving each selected pixel.
+
+python pack_intro.py platform/nds32/intro.h platform/nds32/intro_packed.h
+"""
+import argparse
+import codecs
+import heapq
+import re
+from pathlib import Path
+
+WIDTH, HEIGHT, FRAMES = 160, 80, 39
+OTHER = 127
+
+
+def read_source(path):
+    data = path.read_bytes()
+    colors = re.search(rb"intro_palette\s*\[\s*\]\s*=\s*\{([^}]+)\}", data)
+    body = re.search(rb"intro_pixels\s*\[\s*(\d+)\s*\]\s*=([^;]+);", data)
+    if not colors or not body:
+        raise ValueError("Expected the original Frost RU intro.h")
+    palette = [int(v, 0) for v in colors[1].split(b",") if v.strip()]
+    if not 1 <= len(palette) <= OTHER or any(not 0 <= c <= 65535 for c in palette):
+        raise ValueError("Expected at most 127 RGB565 entries")
+    raw = b"".join(re.findall(rb'"([^"]*)"', body[2]))
+    if re.sub(rb"\\[0-3][0-7][0-7]", b"", raw):
+        raise ValueError("Expected three-digit octal pixel escapes")
+    pixels = codecs.escape_decode(raw)[0]
+    if int(body[1]) != len(pixels) or len(pixels) != WIDTH * HEIGHT * FRAMES * 2:
+        raise ValueError("Expected 78 frames of 160 x 80 palette indices")
+    if max(pixels) >= len(palette):
+        raise ValueError("Invalid palette index")
+    size = WIDTH * HEIGHT
+    return palette, b"".join(pixels[i:i+size] for i in range(0,len(pixels),size*2))
+
+
+def contexts(pixels):
+    # Choose above when the left neighbour matches its own upper neighbour.
+    # If the two candidates disagree, use a dedicated symbol for prediction #2.
+    for frame in range(FRAMES):
+        above = bytearray(WIDTH)
+        offset = frame * WIDTH * HEIGHT
+        for _ in range(HEIGHT):
+            left = upper_left = 0
+            for x in range(WIDTH):
+                up = above[x]
+                pred, second = (up, left) if left == upper_left else (left, up)
+                c = pixels[offset]
+                yield 2 * pred + (left == up), OTHER if c == second and c != pred else c
+                upper_left, left, above[x] = up, c, c
+                offset += 1
+
+
+def make_tree(counts, table):
+    # A child byte represents a local node 0..126 or a leaf 128..255.
+    # Stable tie-breaking keeps the output byte-identical across runs.
+    queue = [(n, c, c) for c, n in enumerate(counts) if n]
+    if not queue:
+        return {}
+    if len(queue) == 1:
+        heapq.heappush(queue, (0, queue[0][1] ^ 1, queue[0][1] ^ 1))
+    heapq.heapify(queue)
+    serial = 128
+    while len(queue) > 1:
+        a, _, zero = heapq.heappop(queue)
+        b, _, one = heapq.heappop(queue)
+        heapq.heappush(queue, (a + b, serial, (zero, one)))
+        serial += 1
+    start = len(table)
+    codes = {}
+
+    def visit(node, code, depth):
+        if isinstance(node, int):
+            codes[node] = (code, depth)
+            return 128 + node
+        pos = len(table)
+        table.extend((0, 0))
+        table[pos] = visit(node[0], code, depth + 1)
+        table[pos + 1] = visit(node[1], code | (1 << depth), depth + 1)
+        return (pos - start) // 2
+
+    visit(queue[0][2], 0, 0)
+    return codes
+
+
+def compress(pixels):
+    freqs = [[0] * 128 for _ in range(256)]
+    for ctx, sym in contexts(pixels):
+        freqs[ctx][sym] += 1
+    nodes, bases, books = bytearray(), [], []
+    for freq in freqs:
+        bases.append(len(nodes))
+        books.append(make_tree(freq, nodes))
+    if len(nodes) > 65535:
+        raise ValueError("Table exceeds 16-bit addressing")
+    data = bytearray()
+    starts = [0]
+    bits = length = 0
+    for i, (ctx, sym) in enumerate(contexts(pixels), 1):
+        val, width = books[ctx][sym]
+        bits |= val << length
+        length += width
+        while length >= 8:
+            data.append(bits & 255)
+            bits >>= 8
+            length -= 8
+        if i % (WIDTH * HEIGHT) == 0:
+            if length:
+                data.append(bits)
+            bits = length = 0
+            starts.append(len(data))
+    return data, nodes, bases, starts
+
+
+def write_array(out, width, name, values):
+    out.write(f"static const uint{width}_t {name}[{len(values)}] = {{\n")
+    per_line = 32 if width == 8 else 12
+    for i in range(0, len(values), per_line):
+        out.write("    " + ",".join(map(str, values[i:i + per_line])) + ",\n")
+    out.write("};\n")
+
+
+def main():
+    arg = argparse.ArgumentParser(description=__doc__)
+    arg.add_argument("intro", type=Path)
+    arg.add_argument("packed", type=Path)
+    args = arg.parse_args()
+    if args.intro.resolve() == args.packed.resolve():
+        arg.error("Specify a separate output file")
+    palette, pixels = read_source(args.intro)
+    data, nodes, bases, starts = compress(pixels)
+    size = len(data) + len(nodes) + 2 * len(bases) + 4 * len(starts) + 2 * len(palette)
+    with args.packed.open("w", encoding="ascii", newline="\n") as out:
+        out.write("/* Generated by pack_intro.py from intro.h. Do not edit. */\n")
+        out.write("#ifndef FROST_INTRO_PACKED_H\n#define FROST_INTRO_PACKED_H\n#include <stdint.h>\n")
+        out.write(f"#define INTRO_FRAMES {FRAMES}u\n#define INTRO_W {WIDTH}u\n#define INTRO_H {HEIGHT}u\n")
+        write_array(out, 16, "intro_palette", palette)
+        write_array(out, 16, "intro_base", bases)
+        write_array(out, 8, "intro_nodes", nodes)
+        write_array(out, 32, "intro_offset", starts)
+        write_array(out, 8, "intro_bits", data)
+        out.write("#endif\n")
+    print(f"Frames: {FRAMES}, pixels: {len(pixels)}, data: {len(data)}, "
+          f"nodes: {len(nodes)}, total flash arrays: {size} bytes")
+
+
+if __name__ == "__main__":
+    main()

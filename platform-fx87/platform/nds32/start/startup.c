@@ -10,7 +10,7 @@ extern char __data_lmastart[], __data_start[], _edata[], __bss_start[], _end[];
 
 
 #define VECTOR_BASE 0x10000u            /* the app slot: vectors are the first words of the image */
-#define STACK_LIMIT 0x20003000u         /* the stack is 0x20003000..0x20004000 (4 KB) */
+#define STACK_LIMIT 0x20003000u         /* the stack is 0x20003000..0x20007000 (16 KB) */
 
 volatile uint32_t gp5_crash[4];         /* written by the exception entry: type, ITYPE, IPC, $sp */
 

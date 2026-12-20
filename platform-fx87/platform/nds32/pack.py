@@ -4,7 +4,7 @@
   1. checks the image header our start-up code (start/vectors.S) emits at 0xA4..0x105 against
      header_a4_ff.bin (the layout the factory loader reads: const/user data addresses, chip id, magic, ...)
   2. checks what the factory loader checks (check_user_code @0x4CBA): every word in 0x00..0xA3 starts
-     with 0x48 (`j`) and lands inside the image, word at 0xC0 == 0xB0BEBDC9; plus size <= 0x168000
+     with 0x48 (`j`) and lands inside the image, word at 0xC0 == 0xB0BEBDC9; plus size <= 0x12f000
   3. writes out/app_0x62.bin (the raw section) and out/gp5-standalone-app.bin (an image holding only it)
 """
 import os, struct, sys
@@ -26,7 +26,7 @@ def main():
     bad = [o for o in range(0, 0xA4, 4) if app[o] != 0x48]
     assert not bad, f"vector words not `j`: {[hex(o) for o in bad]}"
     assert struct.unpack_from("<I", app, 0xC0)[0] == 0xB0BEBDC9
-    assert len(app) <= 0x168000
+    assert len(app) <= 0x12f000
     for o in range(0, 0xA4, 4):                       # every vector must land inside our image
         w = int.from_bytes(app[o:o + 4], "big"); disp = (w & 0xFFFFFF) << 1
         assert w >> 24 == 0x48 and 0x106 <= o + disp < len(app), f"vector {o:#x} target out of image"

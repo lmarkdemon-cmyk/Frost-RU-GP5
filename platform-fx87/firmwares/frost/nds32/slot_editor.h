@@ -447,7 +447,7 @@ static void render_stage2b(const char *message)
             if(i==settings_pos){rect(3,y-2,154,11,SELECTION);text(5,y,">",FOCUS);}
             if(e>=SE_AUDIO){text(15,y,ui(menus[e-SE_AUDIO]),INK);text(147,y,">",INK);continue;}
             text(15,y,ui(labels[e]),INK);settings_value(e,value);
-            const char *shown=e==SET_FIRMWARE?"FX87 RU R14":ui(value);
+            const char *shown=e==SET_FIRMWARE?"FX87 RU R15.1":ui(value);
             text(153-(int)length(shown)*6,y,shown,i==settings_pos && view==SETTINGS_VALUE?FOCUS:INK);
         }
         text(5,72,message?message:entry>=SE_AUDIO?ui("PRESS TO OPEN"):entry==SET_SETLIST_HOLD?ui("SETLIST VIEW ONLY"):
@@ -1170,6 +1170,16 @@ static unsigned frost_level_reply(uint8_t *reply,unsigned max,unsigned extended)
 unsigned fw_files_host(const uint8_t *request,unsigned bytes,uint8_t *reply,unsigned max)
 {
 #if FROST_SLOT_COUNT == 9u
+#ifdef R15_DUAL_BT
+    if(bytes==3 && request[0]==126 && request[1]==63 && request[2]==16) {
+        extern unsigned r151_access_status(uint8_t *,unsigned);
+        return r151_access_status(reply,max);
+    }
+    if(bytes==3 && request[0]==126 && request[1]==63 && request[2]==15) {
+        extern unsigned r15_radio_status(uint8_t *,unsigned);
+        return r15_radio_status(reply,max);
+    }
+#endif
     if(bytes==2 && request[0]==126 && request[1]==54)refresh_preset_edits();
     if(bytes>=2 && request[0]==126 && request[1]>=54 && request[1]<=62)return r8_host(request,bytes,reply,max);
 #endif

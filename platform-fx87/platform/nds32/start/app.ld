@@ -1,12 +1,12 @@
 /* GP-5 open platform: memory layout of the control processor's app.
  * Flash: the app slot starts at 0x10000 (below it is the factory loader, never written).
- * RAM: 0x20000000..0x20048000; the stack is below 0x20004000, data and zeroed data above it. */
+ * RAM: 0x20000000..0x20048000; the stack is below 0x20007000, data and zeroed data above it. */
 ENTRY(_start)
 
 MEMORY
 {
-    APP (rx)  : ORIGIN = 0x00010000, LENGTH = 0x168000
-    RAM (rwx) : ORIGIN = 0x20004000, LENGTH = 0x44000 - 0x20   /* the top 32 bytes: the hand-over mark (main.c) */
+    APP (rx)  : ORIGIN = 0x00010000, LENGTH = 0x12f000    /* stop at user storage (0x13f000) */
+    RAM (rwx) : ORIGIN = 0x20007000, LENGTH = 0x31000  /* EM at 0x20038000, handover mark at 0x20047fe0 */
 }
 
 SECTIONS
@@ -26,7 +26,7 @@ SECTIONS
         . = ALIGN(32);
     } > APP
 
-    PROVIDE(_stack = 0x20004000);
+    PROVIDE(_stack = 0x20007000);
 
     .data : {
         __data_start = .;
