@@ -15,3 +15,14 @@ tools/gp5-recovery/cache/
 tools/gp5-recovery/reports/
 Frost-Remote-FX87/assets/ir2.bin
 IR2_Celestion_*.zip
+
+FX131/Remote/assets/ir2.bin
+FX131/Remote/dist/
+FX131/Remote/test/observed.json
+FX131/platform-r16/build/
+FX131/platform-r16/dsp.bin*
+FX131/Release/
+FX131/bp-sdk/
+FX131/checks/*.dll
+FX131/checks/*.so
+FX131/**/*.apk

@@ -1,0 +1,161 @@
+{
+  "kind": "Host RGB565 framebuffer regression; not physical display evidence",
+  "baseline_controller_source_sha256": "6e1e4f110908a1ed11652f0fa37f1625ae3358b23a43c9857e689cea52c2bce0",
+  "frames": [
+    {
+      "action": "init",
+      "argument": 0,
+      "pixel_sha256": "3158e3ca180e9e8674c76ebccce79370ffbf0aa02e54dee04245c76079d25bc9"
+    },
+    {
+      "action": "turn",
+      "argument": -1,
+      "pixel_sha256": "913a39bc0466c0865977506f73e387ed456051278c1e3e923c2e238a4c801b01"
+    },
+    {
+      "action": "press",
+      "argument": 0,
+      "pixel_sha256": "9c042325a770f6889c499b5dbb39add458da7be673be1612073b568b95299e39"
+    },
+    {
+      "action": "press",
+      "argument": 0,
+      "pixel_sha256": "908ab9dad09308c731eb2c3671fde742576003c869d2aaedf04b6c305ffa884d"
+    },
+    {
+      "action": "turn",
+      "argument": 2,
+      "pixel_sha256": "602c1b3fc11cc5d0330fb560d25ab9d3ce14f001c1b03b6aacb5829a109aa22b"
+    },
+    {
+      "action": "foot",
+      "argument": 0,
+      "pixel_sha256": "9c72a648cfc0ec5abea9cf1c79fba3ac2a709ca19abe1849eb84374734067c34"
+    },
+    {
+      "action": "press",
+      "argument": 0,
+      "pixel_sha256": "fba8a6563e2be9a0ec5c8beb0a2e146cba7ec9f36580b5307db34ac316371695"
+    },
+    {
+      "action": "turn",
+      "argument": 1,
+      "pixel_sha256": "2001751caeb56bbc15c3d2a575954c31b26f4db713ecb3279dc6f199ad7ca75c"
+    },
+    {
+      "action": "press",
+      "argument": 0,
+      "pixel_sha256": "35927922a4043039bb9a9b28112c6236a61c1373d51170cd3cafdee596969074"
+    },
+    {
+      "action": "turn",
+      "argument": 1,
+      "pixel_sha256": "d68daa22afbd52535754807c906e1b92dbeb7541208da94dda99ed0ecc7381ec"
+    },
+    {
+      "action": "press",
+      "argument": 0,
+      "pixel_sha256": "636b07cac3628bb9ab7e15d974b9ffe3b9137d0f273759bbaff2989019a97b12"
+    },
+    {
+      "action": "press",
+      "argument": 0,
+      "pixel_sha256": "d68daa22afbd52535754807c906e1b92dbeb7541208da94dda99ed0ecc7381ec"
+    },
+    {
+      "action": "turn",
+      "argument": 3,
+      "pixel_sha256": "d68daa22afbd52535754807c906e1b92dbeb7541208da94dda99ed0ecc7381ec"
+    },
+    {
+      "action": "press",
+      "argument": 0,
+      "pixel_sha256": "636b07cac3628bb9ab7e15d974b9ffe3b9137d0f273759bbaff2989019a97b12"
+    },
+    {
+      "action": "turn",
+      "argument": 1,
+      "pixel_sha256": "221d9123fd5f3d8504aa60f8e3130d6cc8c26d67ab3c2cd263608cfa38ee8d3e"
+    },
+    {
+      "action": "press",
+      "argument": 0,
+      "pixel_sha256": "4cef2be5313accba20fe0f1c1ad31a4fba2c6973d2cac97e43da20c5a122ed0f"
+    },
+    {
+      "action": "turn",
+      "argument": 3,
+      "pixel_sha256": "47756c2065073887c0c91916067890fd8472aa537071ceddefa5969a00ec3e55"
+    },
+    {
+      "action": "press",
+      "argument": 0,
+      "pixel_sha256": "e337857bf84f68fe3b1922f8e0b5c322449fc4391421d51c52ad305acfc56240"
+    },
+    {
+      "action": "press",
+      "argument": 0,
+      "pixel_sha256": "47756c2065073887c0c91916067890fd8472aa537071ceddefa5969a00ec3e55"
+    },
+    {
+      "action": "turn",
+      "argument": 2,
+      "pixel_sha256": "a65b1f403b9906d112fdf7cc06b6a6f616d25bd0c88d0104c388dbb141f66ed9"
+    },
+    {
+      "action": "press",
+      "argument": 0,
+      "pixel_sha256": "8d5b28c55ab7261cd1497caf61db3592b43913e7d56445eaa5a19015090f78c0"
+    },
+    {
+      "action": "turn",
+      "argument": 1,
+      "pixel_sha256": "8d5b28c55ab7261cd1497caf61db3592b43913e7d56445eaa5a19015090f78c0"
+    },
+    {
+      "action": "press",
+      "argument": 0,
+      "pixel_sha256": "a65b1f403b9906d112fdf7cc06b6a6f616d25bd0c88d0104c388dbb141f66ed9"
+    },
+    {
+      "action": "turn",
+      "argument": -2,
+      "pixel_sha256": "47756c2065073887c0c91916067890fd8472aa537071ceddefa5969a00ec3e55"
+    },
+    {
+      "action": "foot",
+      "argument": 0,
+      "pixel_sha256": "47756c2065073887c0c91916067890fd8472aa537071ceddefa5969a00ec3e55"
+    },
+    {
+      "action": "press",
+      "argument": 0,
+      "pixel_sha256": "e337857bf84f68fe3b1922f8e0b5c322449fc4391421d51c52ad305acfc56240"
+    },
+    {
+      "action": "turn",
+      "argument": 1,
+      "pixel_sha256": "e337857bf84f68fe3b1922f8e0b5c322449fc4391421d51c52ad305acfc56240"
+    },
+    {
+      "action": "press",
+      "argument": 0,
+      "pixel_sha256": "47756c2065073887c0c91916067890fd8472aa537071ceddefa5969a00ec3e55"
+    },
+    {
+      "action": "turn",
+      "argument": 1,
+      "pixel_sha256": "087d01a516aad5a0b37fe62dc4206b361b0adc8e755d57be5c77f548a2793ef1"
+    },
+    {
+      "action": "press",
+      "argument": 0,
+      "pixel_sha256": "9f71119a7afbc9e0a0ef63f38ce7318202ecfaa11e98ec369fb8475860afd2d6"
+    },
+    {
+      "action": "foot",
+      "argument": 0,
+      "pixel_sha256": "a40fc2b6157c0fb2f3f5db2507481ca4b0b62cce6dc9e3cc39dd22edc3ceafd0"
+    }
+  ]
+}

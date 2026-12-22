@@ -6,3 +6,9 @@ platform-fx87/platform/dsp/link.ld -text whitespace=cr-at-eol
 tools/gp5-recovery/START.cmd text eol=crlf
 docs/downloads/*.zip binary
 Frost-Remote-FX87/assets/*.png binary !eol
+
+FX131/** -text whitespace=cr-at-eol
+FX131/**/*.sh text eol=lf
+FX131/checks/sdk.sha256 text eol=lf
+FX131/**/*.png binary
+FX131/**/*.bin binary

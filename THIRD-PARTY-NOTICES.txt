@@ -1,17 +1,38 @@
-Frost RU for GP-5 | FX87 R14 (limin) and Remote 1.2.1
+Frost RU for GP-5 | FX131 R16.2 (limin) and Frost Remote 1.3.1
 Independent community project. No vendor affiliation or endorsement.
+https://github.com/lmarkdemon-cmyk/Frost-RU-GP5
 
-Original Black Pill Guitar Fx algorithms (IDs 68-72):
-STM Punk (2026) - https://boosty.to/stm_punk
-Chorus, Flanger, Vibrato, Tremolo and Delay, adapted from Fx.c for GP-5.
-These run on the DSP, not in the standalone controller update or the APK.
+Each notice applies to its corresponding component. Paths below are relative
+to the project root. The prepared firmware sources in FX131/platform-r16/
+include the corresponding Frost adaptations. The same component notices
+apply to their copies. The public Android package excludes the private IR2
+bank. The boot animation is separate user-supplied material. Its original
+authorship and redistribution terms are unconfirmed. No rights in the
+animation or third-party marks are granted by the software licenses.
 
-Each notice below covers its corresponding component. Other material,
-including the boot animation, is not relicensed by these notices.
-See CREDITS.md in the source distribution for details.
+## Black Pill Guitar Fx — STM Punk
+
+Original algorithms for chorus, flanger, vibrato, tremolo and delay (effect IDs 117–121) by **[STM Punk](https://boosty.to/stm_punk)**, Black Pill Guitar Fx for STM32, module `Fx.c` (2026). Adapted for the 44.1 kHz GP-5 DSP in `FX131/Frost/effects/blackpill/blackpill.c`. The same adaptation is included in the prepared DSP source tree. This credit covers those five algorithms only. STM Punk gave permission to publish the port and compiled firmware in this project. No general license for downstream reuse of these algorithms has been agreed. The MIT notices for Frost and OpenGP5 do not establish licensing terms for other parties' contributions.
+
+[STM32 project on Boosty, 5 May 2026](https://boosty.to/stm_punk/posts/7ba13f01-e894-4727-9c26-3b80702811eb) · [STM Punk on YouTube](https://www.youtube.com/@STM-punk)
+
+## Bluetooth audio in the R16.2 controller
+
+The upstream Frost acknowledgments reproduced below describe the upstream
+media profile. The R16.2 controller in this fork also links portions of the
+following BP1048 SDK 0.1.12 libraries for dual-mode Bluetooth and SBC audio.
+They are external build inputs. Their binaries and the toolchains are not
+part of the source distribution. The MIT notices for Frost and OpenGP5 do
+not grant rights to these SDK libraries. See FX131/BUILD-FX131.md and
+FX131/checks/sdk.sha256 for the build dependencies and their pinned hashes.
+
+https://github.com/leadercxn/bp1048_sdk_v0.1.12/tree/8105bd864b04995d81c9f9ae77cb158259f39015
+1864d77e1869f3a407fa6d34aa8dc14814c227ffbd1d5ebf7868c61072c72bc8  middleware/bluetooth/libBtStack_Std.a
+bbbf0644e01e82c26e5abe8228841eb17f2e1d5a2c7751d2bcd054866fbbf830  middleware/audio/libAudioDecoderLibrary.a
+433c67dc26929647bc2e22fbfbf70af6fa60a7ec522123eb2ad078cdb1687dbb  driver/driver/libDriver.a
 
 ------------------------------------------------------------------------
-Frost-FX87/LICENSE
+FX131/Frost/LICENSE
 
 MIT License
 
@@ -37,7 +58,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------
-platform-fx87/LICENSE
+FX131/platform-r16/LICENSE
 
 MIT License
 
@@ -62,7 +83,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------
-Frost-FX87/THIRD_PARTY_NOTICES.md
+FX131/Frost/THIRD_PARTY_NOTICES.md
 
 # Source acknowledgments
 
@@ -76,8 +97,9 @@ The default hardware diagnostic uses a locally generated synthetic FIR, not a ca
 
 ## Optional USB audio and BLE MIDI drivers
 
-The `OpenGP5Media` pin in `dependencies.lock.json` identifies the OpenGP5 1.0
-sources used by `tools/media_compat.py`: USB composite descriptors, USB
+The `OpenGP5Media` pin in `dependencies.lock.json` identifies the OpenGP5 1.2.0
+sources used by `tools/media_compat.py` (the 1.0 drivers; 1.2.0 changed only
+the playback resampler, which takes about half the time): USB composite descriptors, USB
 isochronous hardware driver, clock-following resampler, radio/BLE MIDI stack,
 protocol framing, log and formatting helpers. These MIT-licensed sources are
 copied only into an external build stage. Frost adapts their names, ordinary
@@ -116,14 +138,178 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## Black Pill Guitar Fx — STM Punk
+## VERBITY2 effect (Airwindows Verbity2)
 
-Original algorithms for chorus, flanger, vibrato, tremolo and delay (effect IDs 68–72) by **[STM Punk](https://boosty.to/stm_punk)**, Black Pill Guitar Fx for STM32, module `Fx.c` (2026). Adapted for the 44.1 kHz GP-5 DSP in `effects/blackpill/blackpill.c`. The same adaptation is included in the prepared DSP source tree. This credit covers those five algorithms only. STM Punk gave permission to publish the port and compiled firmware in this project. No general license for downstream reuse of these algorithms has been agreed. The MIT notices for Frost and OpenGP5 do not establish licensing terms for other parties' contributions.
+The VERBITY2 effect (effects/verbity2/) is adapted from Airwindows Verbity2 by Chris Johnson (Airwindows), MIT licensed. The adaptation keeps the original five-group Householder topology and parameter meanings, retargeted to the GP-5 shared int16 delay ring at 22,050 Hz in float32, without the original floating-point dither. The original MIT header is retained in effects/verbity2/verbity2.h, with the full text below.
 
-[STM32 project on Boosty, 5 May 2026](https://boosty.to/stm_punk/posts/7ba13f01-e894-4727-9c26-3b80702811eb) · [STM Punk on YouTube](https://www.youtube.com/@STM-punk)
+MIT License
+
+Copyright (c) 2023 Airwindows (Chris Johnson)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WITHOUT LIMITATION THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE AND OTHER DEALINGS IN THE SOFTWARE.
+
+
+## CLEARCOAT effect (Airwindows ClearCoat)
+
+The CLEARCOAT effect (effects/clearcoat/) is adapted from Airwindows ClearCoat by Chris Johnson (Airwindows), MIT licensed. The adaptation keeps the original sixteen-line, four-group Householder topology and its seventeen room tables (line lengths), retargeted to the GP-5 shared int16 delay ring at 44,100 Hz in float32 with normalized (orthogonal) mixing matrices, a sine-free SubTight and without the original floating-point dither. The original MIT header is retained in effects/clearcoat/clearcoat.h, with the full text below.
+
+MIT License
+
+Copyright (c) 2011 Airwindows (Chris Johnson)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WITHOUT LIMITATION THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE AND OTHER DEALINGS IN THE SOFTWARE.
+
+## FRACTURE effect (Airwindows Fracture2)
+
+The FRACTURE effect (effects/fracture/) is adapted from Airwindows Fracture2 by Chris Johnson (Airwindows), MIT licensed. The adaptation keeps the original sine wavefolder with its threshold and up to four "fracture" stages (x(1+|x|)), in float32 with a polynomial sine instead of the library call, adds first-order antiderivative anti-aliasing, a one-pole tone filter and output makeup, and drops the original floating-point dither. The original MIT attribution is retained in effects/fracture/fracture.c, with the full text below.
+
+MIT License
+
+Copyright (c) Airwindows (Chris Johnson)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WITHOUT LIMITATION THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE AND OTHER DEALINGS IN THE SOFTWARE.
+
+
+## AUTOPAN effect (Airwindows AutoPan)
+
+The AUTOPAN effect (effects/autopan/) is adapted from Airwindows AutoPan by Chris Johnson (Airwindows), MIT licensed. The adaptation keeps the original sine panner with a random drift of the speed at the end of each cycle and the phase offset between the two sides, rebuilt on Frost's mono-plus-side stereo path with a 32-bit phasor and a polynomial sine; the pan-law control is dropped. The original MIT attribution is retained in effects/autopan/autopan.c, with the full text below.
+
+MIT License
+
+Copyright (c) 2016 Airwindows (Chris Johnson)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WITHOUT LIMITATION THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE AND OTHER DEALINGS IN THE SOFTWARE.
+
+## PITCHDLY effect (Airwindows PitchDelay)
+
+The PITCHDLY effect (effects/pitchdly/) is adapted from Airwindows PitchDelay by Chris Johnson (Airwindows), MIT licensed. The adaptation keeps the original's variable-speed write head, the two crossfaded read taps that shift the pitch of the repeats, the sine-clipped regeneration and the band-pass in the feedback loop and on the output, rebuilt for the GP-5 as a mono effect on a 16,384-word int16 ring of the delay workspace at 22,050 Hz, with polynomial sine and tangent. The original MIT attribution is retained in effects/pitchdly/pitchdly.c, with the full text below.
+
+MIT License
+
+Copyright (c) 2016 Airwindows (Chris Johnson)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WITHOUT LIMITATION THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE AND OTHER DEALINGS IN THE SOFTWARE.
+
+## BASSDRV effect (Airwindows BassDrive)
+
+The BASSDRV effect (effects/bassdrv/) is adapted from Airwindows BassDrive by Chris Johnson (Airwindows), MIT licensed. The adaptation keeps the original's four bands (presence, high, mid, low) with their gains and fixed band filters run as two alternating banks, the sine soft clips and the final drive; it runs mono in float, with each band filter factored into second-order sections, a polynomial sine and an added output level.
+
+MIT License
+
+Copyright (c) 2016 Airwindows (Chris Johnson)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WITHOUT LIMITATION THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE AND OTHER DEALINGS IN THE SOFTWARE.
+
+## POINT effect (Airwindows Point)
+
+The POINT effect (effects/point/) is adapted from Airwindows Point by Chris Johnson (Airwindows), MIT licensed. The adaptation keeps the original's fast and slow envelope followers in two alternating banks and the gain from their ratio; it runs mono in float, with the ratio taken by a reciprocal estimate instead of a division, the gain held to 8, the input trim replaced by an output level.
+
+MIT License
+
+Copyright (c) Airwindows (Chris Johnson)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WITHOUT LIMITATION THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE AND OTHER DEALINGS IN THE SOFTWARE.
+
+## GATELOPE effect (Airwindows Gatelope)
+
+The GATELOPE effect (effects/gatelope/) is adapted from Airwindows Gatelope by Chris Johnson (Airwindows), MIT licensed. The adaptation keeps the original's threshold, the opening and closing low-pass and high-pass corners and the two alternating filter banks; it runs mono in float, with the corners kept as the high-pass corner and the gap above it, the band shut once the gap is under 1e-4 and the threshold knob cubed.
+
+MIT License
+
+Copyright (c) Airwindows (Chris Johnson)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WITHOUT LIMITATION THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE AND OTHER DEALINGS IN THE SOFTWARE.
+
+## POWERSAG effect (Airwindows PowerSag2)
+
+The POWERSAG effect (effects/powersag/) is adapted from Airwindows PowerSag2 by Chris Johnson (Airwindows), MIT licensed. The adaptation keeps the original's gain rule (the window's square root over its running sum, held to 1) and its inverse/wet control; it runs mono in float, with the running sum replaced by a one-pole average of the same centre of mass, the division by a reciprocal estimate, and an added output level.
+
+MIT License
+
+Copyright (c) Airwindows (Chris Johnson)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WITHOUT LIMITATION THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE AND OTHER DEALINGS IN THE SOFTWARE.
+
+## NASTY effect (Airwindows PitchNasty)
+
+The NASTY effect (effects/nasty/) is adapted from Airwindows PitchNasty by Chris Johnson (Airwindows), MIT licensed. The adaptation keeps the original's loop, written at normal speed and read at the shifted speed, its seam handling (the jump to the sample at the write head and the slide back as the two signals agree), its whole-semitone loop length around middle C and its feedback; it runs mono in float on a 16-bit ring with a whole-sample loop, the feedback capped at 0.98, the division by a reciprocal estimate, and an output level on the whole output.
+
+MIT License
+
+Copyright (c) Airwindows (Chris Johnson)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WITHOUT LIMITATION THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE AND OTHER DEALINGS IN THE SOFTWARE.
+
+## ENSEMBLE effect (Airwindows ChorusEnsemble)
+
+The ENSEMBLE effect (effects/ensemble/) is adapted from Airwindows ChorusEnsemble by Chris Johnson (Airwindows), MIT licensed. The adaptation keeps the original's four voices at one to four times the base delay swept a radian apart, their 3-point read with its curvature term, the air stage and the dry/wet mix; it runs mono in float on a 16-bit ring, with the base delay limited to 400 samples and the four sines taken from one rotating sine and cosine pair.
+
+MIT License
+
+Copyright (c) Airwindows (Chris Johnson)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WITHOUT LIMITATION THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE AND OTHER DEALINGS IN THE SOFTWARE.
+
+## FLUTTER effect (Airwindows Flutter2)
+
+The FLUTTER effect (effects/flutter/) is adapted from Airwindows Flutter2 by Chris Johnson (Airwindows), MIT licensed. The adaptation keeps the original's sine-swept delay, its depth and speed curves, the new random share of the speed each cycle and the dry/wet mix; it runs mono in float on a 16-bit ring, with a polynomial sine and its own random generator.
+
+MIT License
+
+Copyright (c) Airwindows (Chris Johnson)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WITHOUT LIMITATION THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE AND OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
-Frost-FX87/web/flasher/LICENSE-OpenGP5
+FX131/Frost/web/flasher/LICENSE-OpenGP5
 
 MIT License
 
@@ -148,7 +334,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------
-Frost-FX87/effects/openfx/Airwindows-LICENSE.txt
+FX131/Frost/effects/openfx/Airwindows-LICENSE.txt
 
 MIT License
 
@@ -173,34 +359,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------
-Frost-FX87/effects/openfx/DaisySeedProjects-LICENSE.txt
+FX131/Frost/effects/openfx/DaisySP-LICENSE.txt
 
-MIT License
-
-Copyright (c) 2023 Keith Shepherd
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-------------------------------------------------------------------------
-Frost-FX87/effects/openfx/DaisySP-LICENSE.txt
-
-DaisySP, copyright (c) 2020 Electrosmith, Corp.
+DaisySP, copyright (c) 2020 Electrosmith, Corp. 
 
 Published under the MIT license:
 
@@ -271,7 +432,32 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------
-Frost-FX87/effects/openfx/WaveOD-LICENSE.txt
+FX131/Frost/effects/openfx/DaisySeedProjects-LICENSE.txt
+
+MIT License
+
+Copyright (c) 2023 Keith Shepherd
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------
+FX131/Frost/effects/openfx/WaveOD-LICENSE.txt
 
 MIT License
 
