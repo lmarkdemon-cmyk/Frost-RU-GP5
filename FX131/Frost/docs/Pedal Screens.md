@@ -78,6 +78,14 @@ LIST screen is used from the CHAIN and the STOMP home screens.
 
 ### Presets
 
+**FX131 RU R19** shows a 25-band spectrum behind the preset name. Read the
+nine labels from left to right in Hz, with a small k for kHz. The labels
+mark every third bar, one octave apart. The cyan middle label marks 1 kHz.
+The scale stays visible in silence. Multiple CTL rows reduce the graph
+height and long names may switch to one bold line. On this edition a short
+footswitch press on the preset screen controls the CTL group. The controls
+in the table below refer to the original Frost preset card.
+
 <p align="center"><img src="../assets/docs/screen-list-preset.png" alt="LIST screen with presets" width="330"><br><sub>The preset card</sub></p>
 
 The preset card shows:

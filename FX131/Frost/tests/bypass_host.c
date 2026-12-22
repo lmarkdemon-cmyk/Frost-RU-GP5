@@ -21,6 +21,7 @@
 #include "../effects/common/frost_dsp.c"
 #include "../effects/drives/drives.c"
 #include "../effects/dynamics/dynamics.c"
+#include "../effects/blackpill/blackpill.c"
 #include "../effects/modulators/modulators.c"
 #include "../effects/octave/octave.c"
 #include "../effects/drop_tune/drop_tune.c"

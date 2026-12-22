@@ -10,7 +10,7 @@ dest=P("Release")
 dest.mkdir(exist_ok=True)
 app=(out/'app.bin').read_bytes()
 assert dict(g.inspect((out/'gp5-standalone-app.bin').read_bytes())[0])=={0x62:app}
-assert b'FX131 RU R16' in app and b'Frost Audio' in app and b'FX87 RU R14' not in app
+assert b'FX131 RU R19' in app and b'Frost Audio' in app and b'FX87 RU R14' not in app
 syms={k:int(v,16) for v,k in re.findall(r'^([a-fA-F\d]{8}) [a-zA-Z] (\S+)$',(out/'app.sym').read_text(),re.M)}
 for name in ('gp5_bt_start gp5_bt_irq gp5_ble_irq BT_Interrupt BLE_Interrupt '
             'BTStackRunInit InitBleStack r15_ble_start gp5_midi_port_write '
@@ -27,6 +27,15 @@ if (out/'app.dis').exists():
     assert not re.search(r'break\s+#0x7f',(out/'app.dis').read_text(errors='replace'))
 else:assert (out/'dis.ok').read_bytes()==b'DISOK'
 print(f"Controller application flash free {0x12f000-len(app)}, RAM to EM free {0x20038000-syms['_end']}")
+for symbol in ('fs_an','fs_magnitude','fs_sine','gp5_link_irq'):
+    assert symbol in syms
+for f in ('lcd_spectrum.h','spectrum.h','ir_link.h','slot_editor.h'):
+    assert (P('Frost/firmware/controller')/f).read_bytes()==(stage/'firmwares/frost/nds32'/f).read_bytes()
+ctl=dest/'Frost-RU-FX131-R19-controller-limin.bin'
+ctl.write_bytes((out/'gp5-standalone-app.bin').read_bytes())
+assert [(k,len(b)) for k,b in g.inspect(ctl.read_bytes())[0]]==[(98,len(app))]
+print(ctl,len(app),hashlib.sha256(ctl.read_bytes()).hexdigest())
+if '--controller-only' in sys.argv:sys.exit(0)
 parts=dict(g.inspect((stage/'dsp.bin').read_bytes())[0])
 assert set(parts)=={0x63}
 parts[0x67]=(stage/'dsp.bin.dsp-data').read_bytes()
@@ -39,7 +48,7 @@ if len(sys.argv)>2 and sys.argv[2]!='--firmware-only':
     old=dict(g.inspect(P(sys.argv[2]).read_bytes())[0])[0x63]
     assert len(old)==len(dsp) and old[0x400:0x408]==dsp[0x400:0x408]
     print('Previous working firmware stack pointer and reset match')
-(dest/'Frost-RU-FX131-R16.2-DSP-limin.bin').write_bytes(g.make_image({k:v for k,v in parts.items() if k!=98}))
+(dest/'Frost-RU-FX131-R19-DSP-limin.bin').write_bytes(g.make_image({k:v for k,v in parts.items() if k!=98}))
 full=g.make_image(parts)
 actual,report=g.inspect(full)
 assert len(actual)==3 and dict(actual)==parts
@@ -53,7 +62,7 @@ else:raise ValueError('Expected CRC failure for damaged copy')
 print('Negative CRC test passed')
 for flavor in ('-IR2',''):
     if '--firmware-only' in sys.argv:break
-    src=P('Remote/dist')/('Frost-Remote-1.3.1'+flavor+'.apk')
+    src=P('Remote/dist')/('Frost-Remote-1.4.0'+flavor+'.apk')
     if not src.exists():continue
     with zipfile.ZipFile(src) as z:
         assert z.testzip() is None
@@ -61,7 +70,7 @@ for flavor in ('-IR2',''):
         assert json.loads(z.read('assets/effects.json'))==json.loads(P('Frost/web/effects.json').read_bytes())
         assert 'assets/effects87.json' in z.namelist()
     shutil.copyfile(src,dest/src.name)
-image=dest/'Frost-RU-FX131-R16.2-full-limin.bin'
+image=dest/'Frost-RU-FX131-R19-full-limin.bin'
 image.write_bytes(full)
 assert g.inspect(image.read_bytes())[0]==actual
 print(image,len(full),hashlib.sha256(full).hexdigest())

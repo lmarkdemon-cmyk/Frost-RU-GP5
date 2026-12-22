@@ -1,4 +1,6 @@
-# Сборка GP-5 FX131 RU R16.2
+# Сборка GP-5 FX131 RU R19
+
+R19 выводит спектр с девятью подписями на экране названия пресета и использует анализатор R17. DSP остаётся от R16.3. Файлы `spectrum.h`, `lcd_spectrum.h`, `ir_link.h` и `slot_editor.h` в `Frost/firmware/controller` должны совпадать с файлами в `platform-r16/firmwares/frost/nds32`.
 
 В каталоге Frost находятся изменяемые исходники и тесты, в Remote — Android. В platform-r16 находится подготовленное дерево, использованное при сборке контроллера и DSP, с заголовком IR и заставкой. Для повторного запуска компилятора внешние WAV и GIF не нужны. Изменения в Frost не копируются в platform-r16 автоматически.
 
@@ -18,12 +20,11 @@ cd platform-r16
 bash release/setup-toolchain.sh
 GP5_FIRMWARE=frost bash platform/nds32/build.sh
 python3 -B platform/nds32/pack.py
-python3 -B platform/dsp/build.py dsp.bin --src responder.c --firmware frost -D AUDIO_PASSTHROUGH -D AUDIO_LEVEL -D RESIDENT_TICK_PATCH
 cd ..
-python3 -B checks/package.py platform-r16 --firmware-only
+python3 -B checks/package.py platform-r16 --controller-only
 ```
 
-Итоговый BIN появится в Release. Для R16 используй только полный образ. В промежуточном каталоге out есть отдельный раздел контроллера, он не предназначен для установки на FX87.
+В Release появится образ контроллера для перехода с FX131 R16.3, R17 или R18. Для воспроизведения сборки DSP сначала выполни в platform-r16 команду `python3 -B platform/dsp/build.py dsp.bin --src responder.c --firmware frost -D AUDIO_PASSTHROUGH -D AUDIO_LEVEL -D RESIDENT_TICK_PATCH`. Затем в корне комплекта выполни `python3 -B checks/package.py platform-r16 --firmware-only`.
 
 ## Проверки
 
@@ -33,15 +34,28 @@ python3 -B checks/package.py platform-r16 --firmware-only
 python3 -B Frost/tools/check_repository.py
 python3 -B checks/read_legacy.py
 python3 -B checks/meters.py
+cc -std=c99 -O2 -I Frost/firmware/controller checks/spectrum_test.c -lm -o spectrum_test
+./spectrum_test
+cc -std=c99 -O2 -I Frost/tests/stubs -I Frost checks/lcd_spectrum_test.c -lm -o lcd_spectrum_test
+./lcd_spectrum_test
+cc -std=c99 -O2 -I Frost/tests/stubs -I Frost checks/lcd_spectrum_live.c -lm -o lcd_spectrum_live
+./lcd_spectrum_live
+(cd Frost/tests && python3 -B -m unittest test_levels test_lcd_clips test_media_audio test_ir_link)
 python3 -B checks/chain_131.py
 python3 -B Frost/tests/test_fx131.py
-(cd Frost/tests && python3 -B -m unittest test_boost_tails)
+(cd Frost/tests && python3 -B -m unittest test_bypass test_tails test_boost_tails test_slot_load test_timing test_audible_monitor)
+cc -std=c99 -O2 -ffp-contract=off -I Frost checks/eco_host.c -lm -o eco_host
+./eco_host
+cc -std=c99 -O2 -ffp-contract=off -DFROST_EDIT_BLOCKS -I Frost checks/eco_host.c -lm -o eco_edit
+./eco_edit
 ```
+
+После сборки DSP можно запустить `python3 -B checks/arm_eco.py` с установленным Unicorn. Проверка рассчитана на расположение полей FrostInstance в этой версии. Она вызывает функции из собранного ELF в эмуляторе Cortex-M4. Реальную нагрузку измеряй на GP-5.
 
 Проверка `checks/startup.py` дополнительно требует два дерева сборки с файлами dsp.bin и build/audit/dsp.elf. Первым аргументом укажи сборку исходной Frost, вторым — FX131. Проверка сопоставляет начальные векторы и переходы, не гарантируя запуск на педали.
 
 ## Android
 
-В Windows с Android SDK 34, Build Tools 36.0.0, JDK и Python перейди в `Remote` и выполни `python -B -X utf8 build.py`. Публичный APK появится в каталоге `dist`. См. [инструкцию Remote 1.3.1](Remote/Remote-1.3.1.md). Секретные ключи, частный архив IR2, сторонние SDK и история Git в комплект не включены. Для обновления установленного приложения потребуется тот же локальный ключ подписи.
+В Windows с Android SDK 34, Build Tools 36.0.0, JDK и Python перейди в `Remote` и выполни `python -B -X utf8 build.py`. Публичный APK появится в каталоге `dist`. См. [инструкцию Remote 1.4.0](Remote/Remote-1.4.0.md). Секретные ключи, частный архив IR2, сторонние SDK и история Git в комплект не включены. Для обновления установленного приложения потребуется тот же локальный ключ подписи.
 
 Оригинальные пять алгоритмов Black Pill принадлежат STM Punk. В документах версии FX87 они занимали номера 68–72. В текущем каталоге их номера 117–121. Уведомления о компонентах этой основы сохранены в каталоге notices.

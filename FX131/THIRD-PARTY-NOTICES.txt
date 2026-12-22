@@ -1,4 +1,4 @@
-Frost RU for GP-5 | FX131 R16.2 (limin) and Frost Remote 1.3.1
+Frost RU for GP-5 | FX131 R19 (limin) and Frost Remote 1.4.0
 Independent community project. No vendor affiliation or endorsement.
 https://github.com/lmarkdemon-cmyk/Frost-RU-GP5
 
@@ -16,10 +16,10 @@ Original algorithms for chorus, flanger, vibrato, tremolo and delay (effect IDs 
 
 [STM32 project on Boosty, 5 May 2026](https://boosty.to/stm_punk/posts/7ba13f01-e894-4727-9c26-3b80702811eb) · [STM Punk on YouTube](https://www.youtube.com/@STM-punk)
 
-## Bluetooth audio in the R16.2 controller
+## Bluetooth audio in the R19 controller
 
 The upstream Frost acknowledgments reproduced below describe the upstream
-media profile. The R16.2 controller in this fork also links portions of the
+media profile. The R19 controller in this fork also links portions of the
 following BP1048 SDK 0.1.12 libraries for dual-mode Bluetooth and SBC audio.
 They are external build inputs. Their binaries and the toolchains are not
 part of the source distribution. The MIT notices for Frost and OpenGP5 do

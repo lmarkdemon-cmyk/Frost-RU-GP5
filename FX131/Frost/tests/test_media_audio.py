@@ -26,6 +26,21 @@ class MediaIrLinkTests(ir_tests.IrLinkTests):
         except subprocess.CalledProcessError as exc:raise RuntimeError(exc.stderr) from exc
         c.ln_level.restype=c.ln_scale.restype=ct.c_float
 
+    def test_spectrum_reads_the_record_stream_without_breaking_dual_ir(self):
+        c=self.setup(two=True)
+        self.run_blocks([],blocks=700)
+        lost=c.ln_stat(15)
+        reply=(ct.c_ubyte*37)()
+        seen=set()
+        for i in range(184):
+            self.assertEqual(c.ln_spectrum(reply,i*3),37)
+            if reply[5]&1:
+                seen.add(reply[6]|reply[7]<<8)
+                # The mock sends 0..63 each block in L. Its fundamental repeats at 44100 / 64 Hz.
+                self.assertAlmostEqual(reply[8]|reply[9]<<8,689,delta=5)
+            self.run_blocks([],blocks=2)
+        self.assertGreater(len(seen),3)
+        self.assertEqual(lost,c.ln_stat(15))
     def test_latched_dma_error_clears_without_restarting_the_link(self):
         c=self.setup();self.run_blocks([],blocks=700);before=c.ln_media_blocks();lost=c.ln_stat(15);controls=c.ln_flash_state(3)
         c.ln_media_dma_error();self.run_blocks([],blocks=60)

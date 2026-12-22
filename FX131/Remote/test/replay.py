@@ -31,6 +31,12 @@ public class MainLoop {
     int demand=-1,attempts,token,reference=440;
     long nextDsp,nextPitch,switchAt,lastPitch;
     Runnable waitingEdit,legacyEdit;
+    static class SpectrumPage {
+        byte[] packet;
+        int calls;
+        void receive(byte[] b){calls++;packet=b;}
+    }
+    SpectrumPage spectrum,spectrumPending;
     final Telemetry.Meter meter=new Telemetry.Meter();
     final Telemetry.Levels levels=new Telemetry.Levels();
     final Runnable expireLevels=this::paintLevels;
@@ -186,6 +192,15 @@ public class MainLoop {
         System.out.println("PASS demo removal after reordering, CTL and no transmission");
     }
     public static void main(String[] args)throws Exception{
+        MainLoop sp=new MainLoop();SpectrumPage plot=new SpectrumPage();
+        sp.spectrum=sp.spectrumPending=plot;
+        sp.tick();sp.missed(28);
+        check(sp.spectrumPending==null&&plot.calls==1&&plot.packet==null);
+        sp.spectrumPending=plot;
+        byte[] reply={126,28,0};
+        sp.reply(reply);check(plot.calls==2&&plot.packet==reply&&sp.spectrumPending==null);
+        sp.spectrumPending=plot;sp.spectrum=null;sp.reply(reply);
+        check(plot.calls==2&&sp.spectrumPending==null);
         new MainLoop().demoRemove();
         MainLoop r13=new MainLoop();r13.r13=true;r13.run(false,true);
         new MainLoop().run(false,true);new MainLoop().run(false,false);new MainLoop().run(true,false);

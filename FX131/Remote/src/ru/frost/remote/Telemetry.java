@@ -51,6 +51,8 @@ final class Telemetry {
             // Ignore late replies for the other mode before cancelling its timeout.
             if(b.length<3)return false;
             if(b[2]!=1)return true;
+            if(mode==5)return b.length==37&&b[3]==5;
+            if(b.length==37&&b[3]==5)return false;
             if(mode==BLOCKS)return b.length==18;
             if(mode==MODE)return b.length==8;
             return b.length!=8&&b.length!=18;

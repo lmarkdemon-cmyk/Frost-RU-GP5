@@ -64,6 +64,12 @@ void usb_audio_link_block(const int32_t *in,int32_t *out,uint32_t t)
 {unsigned i;(void)t;++media_blocks;for(i=0;i<64;++i){media_record[i]=(uint32_t)in[FROST_IRL_W_USB+i];out[FROST_IRL_W_USB+i]=(int32_t)media_play;}}
 API void ln_media_dma_error(void){irl_host_dma_error=1;}
 API unsigned ln_media_blocks(void){return media_blocks;}
+API unsigned ln_spectrum(uint8_t *out,unsigned now)
+{
+    unsigned i;
+    for(i=0;i<12u;i++)frost_spec_poll(now);
+    return frost_spec_reply(out,37,now,0,0);
+}
 API void ln_media_play(unsigned word){media_play=word;}
 API unsigned ln_media_record(unsigned i){return media_record[i];}
 API unsigned ln_media_received(unsigned i){return FROST_IRL->frame_ok?FROST_MEDIA_PLAY[i]:0;}

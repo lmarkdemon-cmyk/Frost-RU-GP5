@@ -33,6 +33,9 @@ final class Glyph extends Drawable {
         int n=c.save();Rect b=getBounds();c.translate(b.left,b.top);c.scale(b.width()/24f,b.height()/24f);
         p.setStrokeWidth(1.75f);p.setStyle(Paint.Style.STROKE);
         switch(name){
+            case "spectrum":
+                for(int i=0;i<6;i++)line(c,2+i*4,20,2+i*4,i==1?4:i==3?7:i==2?10:i==0?12:i==4?13:16);
+                break;
             case "mark":
                 p.setStrokeWidth(1.95f);
                 for(int i=0;i<6;i++){

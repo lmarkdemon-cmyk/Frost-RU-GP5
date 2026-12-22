@@ -729,6 +729,11 @@ static uint16_t part_color(const char *name,unsigned index)
         if(!words[w][k] && (name[k]==0 || name[k]==' '))return rgb_color(rgb[w]);}
     return rgb_color(song_rgb[(index+3u)%6u]);
 }
+#if (defined(FROST_IR_LINK) && defined(FROST_USB_AUDIO)) || defined(FROST_TEST_SPECTRUM)
+#define FROST_LCD_SPECTRUM 1
+#include "spectrum.h"
+#include "lcd_spectrum.h"
+#endif
 static void render_stage2b(const char *message)
 {
     static const char *const labels[SET_ROWS]={"INPUT GAIN","OUTPUT LEVEL","OUTPUT MODE","CAB OVERRIDE","BRIGHTNESS","HOME SCREEN","FOOTSWITCH HOLD","VERSION","RESET SETTINGS","FACTORY RESET","GLOBAL BASS","GLOBAL MIDDLE","GLOBAL TREBLE","TAP NOTE","TEMPO LIGHT","TAP TEMPO","TAP TARGET","BACK","FOOTSWITCH","FIRMWARE","DIRECT MONITORING","BLUETOOTH","LED ON","LED OFF","SIGNAL CHAIN","LIST","USB RECORDING","INSTRUMENT","LANGUAGE"};
@@ -758,16 +763,19 @@ static void render_stage2b(const char *message)
     }else if(view==PRESET_HOME){
         char num[8]="PRESET ";char name[17];unsigned n,rows=preset_ctl_draw();
         int bottom=rows==3?34:rows==2?46:rows==1?54:68;
+#ifdef FROST_LCD_SPECTRUM
+        bottom=frost_lcd_layout(rows,bottom);
+#endif
         if(current_preset<FROST_PRESETS && store_preset(current_preset)){
             num[0]=(char)('0'+(current_preset+1)/10);num[1]=(char)('0'+(current_preset+1)%10);num[2]=0;
             text(5,3,num,FOCUS);text(23,3,changed?"*":"",INK);
             store_preset_name(current_preset,name);
             for(n=0;name[n];++n){char c=name[n];if(c>='a' && c<='z')c=(char)(c-32);if(!((c>='A' && c<='Z') || (c>='0' && c<='9') || c==' ' || c=='-' || c=='.' || c=='/' || c==':' || c=='+'))c='*';name[n]=c;}
-            if(n<=13){
+            if(bottom-12<15 || (n>13 && bottom-12<30)){
+                text_bold((161-(int)n*7)/2,(12+bottom-7)/2,name,INK);
+            }else if(n<=13){
                 int scale=n<=8 && rows!=3?3:2;
                 text_center((12+bottom-7*scale)/2,name,INK,scale);
-            }else if(rows==3){
-                text_bold((161-(int)n*7)/2,19,name,INK);
             }else {char a[14],b[14];unsigned k=13,m;
                 int y=(12+bottom-30)/2;
                 while(k && name[k]!=' ')--k;if(!k || n-k>14)k=13;
@@ -1200,6 +1208,10 @@ static void refresh_preset_edits(void)
 }
 void fw_init(void)
 {
+#ifdef FROST_LCD_SPECTRUM
+    fs_stop();lcd_spec.visible=lcd_spec.stop=lcd_spec.pending=lcd_spec.peak=0;
+    lcd_spec.frames=lcd_spec.blits=0;
+#endif
 #ifdef FROST_LEVELS
     frost_levels_init(gp5_ms());
     lcd_clips=0;
@@ -1630,6 +1642,14 @@ unsigned fw_files_host(const uint8_t *request,unsigned bytes,uint8_t *reply,unsi
         for(i=0;i<sizeof identity;++i)reply[3+i]=(uint8_t)identity[i];return 3u+sizeof identity;
     }
 #ifdef FROST_LEVELS
+#ifdef FROST_LCD_SPECTRUM
+    if(bytes==3u && request[0]==126u && request[1]==28u && request[2]==6u)
+        return frost_lcd_status(reply,max);
+    /* R17: 7E 1C 05 [channel]. A short lease, never a change to REC. */
+    if((bytes==3u || bytes==4u) && request[0]==126u && request[1]==28u && request[2]==5u &&
+       (bytes==3u || request[3]<=1u))
+        return frost_spec_reply(reply,max,gp5_ms(),globals.usb_rec,bytes==3u?0u:request[3]);
+#endif
     /* Mode 3 keeps the 8-byte Remote 0.9 meter response. Mode 4 adds CTL
      * and clip masks, preset and revision. Neither mode writes the editor. */
     if(bytes==3u && request[0]==126u && request[1]==28u && (request[2]==3u || request[2]==4u))
@@ -2287,6 +2307,14 @@ int fw_draw(unsigned knob,int force)
     if(frost_dsp_usage_tick(&dsp_usage,gp5_ms()))dsp_usage_dirty=1;
 #endif
     popup_tick(gp5_ms());
+#ifdef FROST_LCD_SPECTRUM
+    const unsigned show_spec=view==PRESET_HOME && !popup_kind && !tap_mode && !loop_shown();
+    {
+        uint32_t stamp=gp5_ms();
+        frost_spec_lcd(stamp,show_spec,globals.usb_rec);
+        frost_spec_poll(stamp);
+    }
+#endif
 #ifdef FROST_LEVELS
     {
         unsigned state=frost_clip_context(),mask;
@@ -2302,6 +2330,9 @@ int fw_draw(unsigned knob,int force)
     }
 #endif
     if(force || draw_generation!=generation){render();render_popup();draw_generation=generation;band=0;
+#ifdef FROST_LCD_SPECTRUM
+        frost_lcd_plan(gp5_ms(),show_spec,1);
+#endif
 #ifdef FROST_LEVELS
         render_levels(0);
 #endif
@@ -2313,6 +2344,12 @@ int fw_draw(unsigned knob,int force)
 #ifdef FROST_LEVELS
         if(levels.dirty)render_levels(1);
 #endif
+#ifdef FROST_LCD_SPECTRUM
+        if(show_spec){
+            frost_lcd_plan(gp5_ms(),1,0);
+            if(lcd_spec.pending)return frost_lcd_send();
+        }
+#endif
 #ifdef FROST_DSP_USAGE
         if(view==CHAIN && dsp_usage_dirty){frost_render_dsp_usage();dsp_usage_dirty=0;dsp_usage_band=0;}
         if(view==CHAIN && dsp_usage_band<16){
@@ -2322,5 +2359,8 @@ int fw_draw(unsigned knob,int force)
 #endif
         return 0;
     }
+#ifdef FROST_LCD_SPECTRUM
+    if(show_spec && lcd_spec.visible && lcd_spec.peak)frost_lcd_stripe(band,8u);
+#endif
     gp5_blit(0,band,160,8,framebuffer+band*160);band+=8;return band<80;
 }

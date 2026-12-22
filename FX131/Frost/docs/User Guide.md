@@ -2,9 +2,25 @@
 
 # Frost for Valeton GP-5 — User Guide
 
-## FX131 RU R16 edition
+## FX131 RU R19 edition
 
-For this build, use Frost Remote 1.3.0 and the full FX131 image. Keep a copy of
+The preset name screen displays 25 frequency bands behind the title.
+Nine labels mark every third bar from 63 Hz to 16 kHz. The central 1 kHz
+label is cyan. The scale stays visible even when the signal is quiet.
+Turn PARA one step left from the first block to reach it with LIST set to
+PRESETS. A short press of PARA returns to the chain or Stomp view. The bars
+use the processed left channel when no phone is connected. With the spectrum
+open in Frost Remote the pedal follows the selected channel. After the phone
+stops polling, the pedal returns to the processed channel within about a second.
+
+For this build, use Frost Remote 1.4.0. FX131 R16.3, R17 and R18 users need only the R19
+controller update. The phone spectrum is available under **Ещё → Спектр сигнала**
+and by tapping the input or output meter. It reads the recording channels
+before master volume, without phone music or microphone audio. In WET+DRY
+recording mode select the processed or dry channel. Pausing the graph leaves
+the audio running. The comparison curve lasts until the page closes.
+
+When upgrading from FX87, use a compatible full FX131 image. Keep a copy of
 FX87 data before upgrading. The first boot converts old pedal presets to
 storage version 4, including their block order and CTL masks. The conversion
 changes the files on the pedal. Downgrading the firmware alone does not restore

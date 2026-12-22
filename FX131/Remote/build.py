@@ -51,7 +51,7 @@ with zipfile.ZipFile('out/base.apk','a') as a:
  if archive:a.write('out/ir2.bin','assets/ir2.bin',zipfile.ZIP_DEFLATED)
 run(bt/'zipalign.exe','-f','4','out/base.apk','out/aligned.apk')
 signer=bt/'lib/apksigner.jar'
-apk=P('dist/Frost-Remote-1.3.1'+('-IR2' if archive else '')+'.apk')
+apk=P('dist/Frost-Remote-1.4.0'+('-IR2' if archive else '')+'.apk')
 ks=P.home()/'.android/debug.keystore'
 run('java','-jar',signer,'sign','--ks',ks,'--ks-key-alias','androiddebugkey','--ks-pass','pass:android','--key-pass','pass:android','--v4-signing-enabled','false','--out',apk,'out/aligned.apk')
 run('java','-jar',signer,'verify','--verbose',apk)

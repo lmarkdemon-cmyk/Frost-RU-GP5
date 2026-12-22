@@ -177,6 +177,7 @@ static void irl_sideband(const int32_t *in)
 #ifdef FROST_USB_AUDIO
 #include "usb_audio.h"
 #include "levels.h"
+#include "spectrum.h"
 extern volatile uint8_t dsp_ctl_direct_off;
 extern volatile uint32_t gp5_link_t_in,gp5_link_t_out;
 #endif
@@ -225,6 +226,10 @@ static void irl_work(const int32_t *rx,int32_t *tx)
     out[FROST_IRL_W_TAG]=in[FROST_IRL_W_TAG];                /* last: the frame is complete */
     IRL_LINES_WB(&out[FROST_IRL_W_TAG],4u);
     ++irl.blocks;
+#ifdef FROST_USB_AUDIO
+    /* Publish the IR response first. Capture only when an FFT is pending. */
+    frost_spec_push(in+FROST_IRL_W_USB);
+#endif
 }
 /* The exchange is complete: re-arm at once with the other pair, then fill it. */
 void gp5_link_irq(void);

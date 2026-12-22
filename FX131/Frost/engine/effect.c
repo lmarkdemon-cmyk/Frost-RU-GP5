@@ -1593,10 +1593,17 @@ FROST_XCODE_TAIL_APPEND FROST_NOINLINE static unsigned frost_rainsel_process(Fro
     s->current[0]=p0;s->current[1]=p1;s->wet=g==1.0f?FROST_RAINSEL_ON:g;
     return count;
 }
-/* The selectors and SPLIT: one call from frost_tail_process. */
+/* Keep one far call from the size-pinned tail dispatcher. The exceptional
+ * eco branch runs only on entry to sleep or the first block after sleep. */
+static unsigned frost_eco_change(FrostInstance *s,unsigned count);
 unsigned frost_selector_process(FrostInstance *s,float *x,unsigned count);
 FROST_XCODE_TAIL_APPEND FROST_NOINLINE unsigned frost_selector_process(FrostInstance *s,float *x,unsigned count)
-{return s->type==FROST_LINESEL?frost_linesel_off(s,x,count):s->type==FROST_SPLIT?frost_split_process(s,x,count):frost_rainsel_process(s,x,count);}
+{
+    if(s->type==FROST_LINESEL)return frost_linesel_off(s,x,count);
+    if(s->type==FROST_SPLIT)return frost_split_process(s,x,count);
+    if(s->type==FROST_RAINSEL)return frost_rainsel_process(s,x,count);
+    return frost_eco_change(s,count);
+}
 /* 1 when this block's TAIL switch is ON. */
 FROST_AUDIO_RAM static unsigned frost_tail_on(const FrostInstance *s,const FrostEffect *d)
 {
@@ -1633,17 +1640,45 @@ FROST_XCODE_TAIL_APPEND FROST_NOINLINE unsigned frost_tail_quiet(FrostInstance *
     s->suspended=quiet?FROST_TAIL_QUIET+quiet:0u;
     return count;
 }
+/* FX131 R16.3. Cold transitions only. The steady bypass must not fetch
+ * descriptors or run the overlay. Leave explicit CUT and all tail, IR,
+ * modulation, capture and routing histories to their existing handlers. */
+FROST_XCODE_TAIL_APPEND FROST_NOINLINE static unsigned frost_eco_change(FrostInstance *s,unsigned count)
+{
+    const FrostEffect *d=frost_effect_find(s->type);
+    if(!d)return FROST_TAIL_PASS;
+    if(s->wet_target==0.0f){
+        /* Do not prime with a silent sample: MZ must start at FIR phase zero. */
+        d->reset(&s->state);
+        s->wet=0.0f;s->current[FROST_PARAMETERS]=0.0f;
+        s->suspended=FROST_TAIL_REST;
+        return count;
+    }
+    if(s->suspended){
+        /* Edits while dry are inaudible. Adopt them before the normal fade-in. */
+        for(unsigned j=0;j<d->parameter_count;j++)s->current[j]=s->target[j];
+        s->suspended=0;
+    }
+    return FROST_TAIL_PASS;
+}
 FROST_AUDIO_RAM unsigned frost_tail_process(FrostInstance *s,float *x,unsigned count)
 {
     const FrostEffect *d;float g,target,peak=0.0f,in[FROST_TAIL_BLOCK],u[FROST_TAIL_BLOCK];unsigned n,r,quiet;
     if(s->type-FROST_LINESEL<=FROST_RAINSEL-FROST_LINESEL || s->type==FROST_SPLIT)return FROST_FAR(frost_selector_process)(s,x,count);
-    if(!frost_type_is_delay(s->type) && !frost_type_is_reverb(s->type))return FROST_TAIL_PASS;
+    if(!frost_type_is_delay(s->type) && !frost_type_is_reverb(s->type)){
+        if((s->type==FROST_COMPPLUS || s->type-FROST_MZECO<=FROST_MZULTRA-FROST_MZECO)
+           && s->bypass_policy==FROST_BYPASS_KEEP_HISTORY && s->wet<=FROST_TAIL_CUT){
+            if(s->suspended && s->wet_target==0.0f)return count;
+            return FROST_FAR(frost_selector_process)(s,x,count);
+        }
+        return FROST_TAIL_PASS;
+    }
     d=frost_effect_find(s->type);target=s->wet_target;
     if(!d || count>FROST_TAIL_BLOCK){   /* never in a normal chain */
 #if defined(__arm__) && defined(GP5_FIRMWARE)
         /* Keeps this function at its 0x254 bytes: later LARGE code must not move (frost_instance_process). */
         #define FROST_NOPS4 "nop\n\tnop\n\tnop\n\tnop\n\t"   /* spelled out: GCC counts .rept as one instruction and then jumps too far */
-        __asm__ volatile(FROST_NOPS4 FROST_NOPS4 FROST_NOPS4 FROST_NOPS4 FROST_NOPS4 FROST_NOPS4 FROST_NOPS4 FROST_NOPS4 "nop");
+        __asm__ volatile(FROST_NOPS4 "nop");
 #endif
         return FROST_TAIL_PASS;
     }

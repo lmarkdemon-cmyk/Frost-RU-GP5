@@ -13,7 +13,7 @@ run("node","test/chocolate-vectors.mjs")
 run("node","test/converter.cjs",log="converter-test.log")
 output=Path('out/test-classes')
 classpath=os.pathsep.join(['out/classes',str(output)])
-tests=['Fx131Test','ChocolateTest','TelemetryTest','PresetSyncTest','WireTest','TransferTest']
+tests=['SpectrumTest','Fx131Test','ChocolateTest','TelemetryTest','PresetSyncTest','WireTest','TransferTest']
 run("javac","--release","8","-Xlint:-options","-encoding","UTF-8","-cp",classpath,"-d",str(output),*[f"test/{t}.java" for t in tests+["Probe","CabinetBankTest"]])
 if len(sys.argv)==2:
     run('java','-cp',classpath,'ru.frost.remote.CabinetBankTest',sys.argv[1])

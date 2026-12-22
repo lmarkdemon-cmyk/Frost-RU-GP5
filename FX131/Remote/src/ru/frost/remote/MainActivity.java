@@ -36,6 +36,15 @@ public final class MainActivity extends Activity implements Link.Events {
     EffectBrowser browser;
     AlertDialog prompt;
     Dialog menu;
+    SpectrumPage spectrum,spectrumPending;
+    void openSpectrum(){
+        ready(()->{
+            if(spectrum==null&&(demo||link!=null)){
+                spectrum=new SpectrumPage(this);
+                spectrum.open();
+            }
+        });
+    }
     LinearLayout header,nav;
     TextView connection;
     int lastPreset=-2;
@@ -83,6 +92,7 @@ public final class MainActivity extends Activity implements Link.Events {
         card.addView(top,fill());
         menuItem(card,"gear","Настройки GP-5",this::openSettings);
         menuItem(card,"link","Цепочка и CTL",this::openChain);
+        menuItem(card,"spectrum","Спектр сигнала",this::openSpectrum);
         menuItem(card,"fx7","NAM и IR",()->new Library(this).show());
         menuItem(card,"disk","Память и копии",this::openStorage);
         menuItem(card,"midi","Chocolate Plus",this::showChocolate);
@@ -145,6 +155,8 @@ public final class MainActivity extends Activity implements Link.Events {
     static long now(){return SystemClock.elapsedRealtime();}
     void later(long ms){main.removeCallbacks(monitor);main.postDelayed(monitor,ms);}
     void resetMonitor(){
+        if(spectrum!=null)spectrum.discard();
+        spectrumPending=null;
         main.removeCallbacks(monitor);waitingEdit=legacyEdit=null;
         main.removeCallbacks(delayedRead);
         presets=new PresetSync();nextPreset=0;dragging=false;staleReads=readMisses=0;
@@ -167,6 +179,7 @@ public final class MainActivity extends Activity implements Link.Events {
         later(15);
     }
     void tick(){
+        if(spectrum!=null)return;
         if(!foreground&&demand!=0)return;
         if(demo||link==null||busy||!link.idle())return;
         long t=now();
@@ -206,6 +219,11 @@ public final class MainActivity extends Activity implements Link.Events {
     }
     @Override public void controlSent(){later(150);}
     @Override public void missed(int cmd){
+        if(cmd==28&&spectrumPending!=null){
+            SpectrumPage p=spectrumPending;spectrumPending=null;
+            if(p==spectrum)p.receive(null);
+            afterPoll();return;
+        }
         if(cmd==54&&levels.ctlPending){levels.ctlReply(null,now());paintLevels();afterPoll();return;}
         if(cmd==28&&levels.pending){levels.missed(now());paintLevels();afterPoll();return;}
         if(extra!=null&&(cmd>=48||cmd==24||cmd==25||cmd==26||cmd==32||cmd==34||cmd==21)){extra.missed(cmd);return;}
@@ -252,6 +270,8 @@ public final class MainActivity extends Activity implements Link.Events {
             inputBar=new SignalBar("Вход",Telemetry.Levels.IN_LOW,Telemetry.Levels.IN_HIGH);
             gap(levelRows,4);outputBar=new SignalBar("Выход",Telemetry.Levels.OUT_LOW,Telemetry.Levels.OUT_HIGH);
             band.addView(levelRows,flex());paintLevels();
+            levelRows.setContentDescription("Открыть спектр сигнала");
+            levelRows.setOnClickListener(v->openSpectrum());
         }
         if(demo){
             TextView caption=txt("Деморежим без звука",13,AMBER,true);
@@ -436,11 +456,13 @@ public final class MainActivity extends Activity implements Link.Events {
     }
     @Override protected void onPause(){
         foreground=false;main.removeCallbacks(monitor);
+        if(spectrum!=null)spectrum.background();
         if(tunerPage&&ownTuner)command(false);
         dragging=false;super.onPause();
     }
     @Override protected void onResume(){
         super.onResume();foreground=true;nextPreset=0;
+        if(spectrum!=null)spectrum.resume();
         if(link!=null&&!busy)later(0);
     }
     int dp(float d){return Math.round(getResources().getDisplayMetrics().density*d);}
@@ -619,7 +641,7 @@ public final class MainActivity extends Activity implements Link.Events {
         TextView choc=chip("Chocolate Plus","midi",WHITE,v->showChocolate());
         choc.setMinHeight(dp(46));choc.setCompoundDrawablesWithIntrinsicBounds(new Glyph(this,"midi",ACC,20),null,new Glyph(this,"right",MUTED,16),null);
         body.addView(choc,fill());gap(body,14);
-        TextView about=txt("Frost Remote  1.3.1    ·    FX131",11,MUTED,false);
+        TextView about=txt("Frost Remote  1.4.0    ·    FX131",11,MUTED,false);
         about.setGravity(Gravity.CENTER);body.addView(about,fill());scroll.scrollTo(0,0);
     }
     void permissions(){
@@ -661,7 +683,7 @@ public final class MainActivity extends Activity implements Link.Events {
         notice.setTextColor(MUTED);
     }
     @Override public void opened(){connect.setText("Отключить");busy=true;status("Читаю цепочку…");link.ask(126,24);}
-    @Override protected void onDestroy(){if(browser!=null)browser.dismiss();if(prompt!=null)prompt.dismiss();if(menu!=null)menu.dismiss();if(chocolate!=null)chocolate.window.dismiss();if(intro!=null&&intro.dialog!=null)intro.dialog.dismiss();if(extra!=null)extra.close();main.removeCallbacksAndMessages(null);if(link!=null)link.close();link=null;super.onDestroy();}
+    @Override protected void onDestroy(){if(spectrum!=null)spectrum.discard();spectrumPending=null;if(browser!=null)browser.dismiss();if(prompt!=null)prompt.dismiss();if(menu!=null)menu.dismiss();if(chocolate!=null)chocolate.window.dismiss();if(intro!=null&&intro.dialog!=null)intro.dialog.dismiss();if(extra!=null)extra.close();main.removeCallbacksAndMessages(null);if(link!=null)link.close();link=null;super.onDestroy();}
     @Override public void onBackPressed(){if(tunerPage)leaveTuner(false);else if(demo||link!=null)disconnect();else super.onBackPressed();}
     void defaults(int slot,int id){
         type[slot]=id;enabled[slot]=false;Arrays.fill(values[slot],0);
@@ -675,6 +697,11 @@ public final class MainActivity extends Activity implements Link.Events {
     void bad(){if(link!=null)link.close();closed("Ответ педали не распознан. Вернись на главный экран GP-5 и повтори.");}
     @Override public void reply(byte[] b){
         int cmd=Wire.u(b[1]);
+        if(cmd==28&&spectrumPending!=null){
+            SpectrumPage p=spectrumPending;spectrumPending=null;
+            if(p==spectrum)p.receive(b);
+            afterPoll();return;
+        }
         if(cmd==54&&levels.ctlPending){levels.ctlReply(b,now());paintLevels();afterPoll();return;}
         if(cmd==1||cmd==3||cmd==4){telemetry(b);return;}
         if(cmd==28&&levels.pending){
@@ -715,7 +742,7 @@ public final class MainActivity extends Activity implements Link.Events {
             return;
         }
         boolean verifying=presets.busyRead();
-        if(!verifying&&(extra!=null||tunerPage||busy||dragging||!foreground)){
+        if(!verifying&&(extra!=null||spectrum!=null||tunerPage||busy||dragging||!foreground)){
             nextPreset=0;afterPoll();return;
         }
         switch(presets.status(b)){
