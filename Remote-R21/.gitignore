@@ -1,0 +1,4 @@
+.local-signing/
+dist/
+out/
+__pycache__/

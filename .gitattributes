@@ -12,3 +12,12 @@ FX131/**/*.sh text eol=lf
 FX131/checks/sdk.sha256 text eol=lf
 FX131/**/*.png binary
 FX131/**/*.bin binary
+
+Remote-R21/** -text whitespace=cr-at-eol
+Remote-R21/assets/*.bin binary
+Remote-R21/assets/*.png binary
+downloads/*.apk binary
+downloads/*.zip binary
+downloads/*.md -text
+downloads/*SHA256SUMS.txt -text
+docs/remote-r21/*.png binary

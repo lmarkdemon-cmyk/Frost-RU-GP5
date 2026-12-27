@@ -1,0 +1,18 @@
+<resources>
+    <style name="Frost" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0A0E14</item>
+        <item name="android:colorBackground">#0A0E14</item>
+        <item name="android:colorAccent">#62DDFD</item>
+        <item name="android:colorControlActivated">#62DDFD</item>
+        <item name="android:colorControlNormal">#A1AFC3</item>
+        <item name="android:statusBarColor">#0A0E14</item>
+        <item name="android:navigationBarColor">#0A0E14</item>
+        <item name="android:alertDialogTheme">@style/FrostAlert</item>
+    </style>
+    <style name="FrostAlert" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#62DDFD</item>
+        <item name="android:colorBackground">#151C26</item>
+        <item name="android:colorBackgroundFloating">#151C26</item>
+        <item name="android:textColorPrimary">#F4F7FC</item>
+    </style>
+</resources>
