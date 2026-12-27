@@ -1,0 +1,904 @@
+{
+  "schema_version": 1,
+  "purpose": "Source effect inventory. Runtime type IDs and controls are defined by engine metadata; capture playback uses FCM approximations, not native NAM.",
+  "effects": [
+    {
+      "id": "gain",
+      "status": "implemented"
+    },
+    {
+      "id": "noise_gate",
+      "status": "implemented"
+    },
+    {
+      "id": "eq",
+      "status": "implemented"
+    },
+    {
+      "id": "cabinet_ir",
+      "status": "implemented"
+    },
+    {
+      "id": "overdrive",
+      "status": "implemented-experimental"
+    },
+    {
+      "id": "chorus",
+      "status": "implemented-experimental"
+    },
+    {
+      "id": "flanger",
+      "status": "implemented-experimental"
+    },
+    {
+      "id": "delay",
+      "status": "implemented-experimental"
+    },
+    {
+      "id": "reverb",
+      "status": "implemented-experimental"
+    },
+    {
+      "id": "drop_tune",
+      "status": "implemented",
+      "folder": "effects/drop_tune",
+      "type_id": 34,
+      "name": "DROP",
+      "note": "Stage 5 (2026-11-19): correlation-spliced single-head pitch shifter, 1/2..3 steps down, MIX. Host-tested; pedal listening pending."
+    },
+    {
+      "id": "ts",
+      "type_id": 9,
+      "folder": "effects/drives",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "bd2",
+      "type_id": 10,
+      "folder": "effects/drives",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "klon",
+      "type_id": 11,
+      "folder": "effects/drives",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "bluesbreaker",
+      "type_id": 12,
+      "folder": "effects/drives",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "ocd",
+      "type_id": 13,
+      "folder": "effects/drives",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "ds1",
+      "type_id": 14,
+      "folder": "effects/drives",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "rat",
+      "type_id": 15,
+      "folder": "effects/drives",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "distplus",
+      "type_id": 16,
+      "folder": "effects/drives",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "dd3",
+      "type_id": 17,
+      "folder": "effects/delays",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "dm2",
+      "type_id": 18,
+      "folder": "effects/delays",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "rv6",
+      "type_id": 19,
+      "folder": "effects/reverbs",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "spring",
+      "type_id": 20,
+      "folder": "effects/reverbs",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "phase90",
+      "type_id": 21,
+      "folder": "effects/modulators",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "ce2",
+      "type_id": 22,
+      "folder": "effects/modulators",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "mistress",
+      "type_id": 23,
+      "folder": "effects/modulators",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "m117",
+      "type_id": 24,
+      "folder": "effects/modulators",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "univibe",
+      "type_id": 25,
+      "folder": "effects/modulators",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "vb2",
+      "type_id": 26,
+      "folder": "effects/modulators",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "tr2",
+      "type_id": 27,
+      "folder": "effects/modulators",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "pog",
+      "type_id": 28,
+      "folder": "effects/octave",
+      "status": "experimental",
+      "physical": "not qualified"
+    },
+    {
+      "id": "dynacomp",
+      "type_id": 29,
+      "folder": "effects/dynamics",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "compplus",
+      "type_id": 30,
+      "folder": "effects/dynamics",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "ge9",
+      "type_id": 31,
+      "folder": "effects/dynamics",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "ns2",
+      "type_id": 32,
+      "folder": "effects/dynamics",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "ns1x",
+      "type_id": 35,
+      "folder": "effects/ns1x",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "multiband",
+      "type_id": 36,
+      "folder": "effects/multiband",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "highpass",
+      "type_id": 37,
+      "folder": "effects/highpass",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "lowpass",
+      "type_id": 38,
+      "folder": "effects/lowpass",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "autowah",
+      "type_id": 39,
+      "folder": "effects/autowah",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "treble_boost",
+      "type_id": 40,
+      "folder": "effects/treble_boost",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "foxx",
+      "type_id": 41,
+      "folder": "effects/foxx",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "tape",
+      "type_id": 42,
+      "folder": "effects/tape",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "vintage_fuzz",
+      "type_id": 43,
+      "folder": "effects/vintage_fuzz",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "acoustic",
+      "type_id": 44,
+      "folder": "effects/acoustic",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "deluxe",
+      "type_id": 45,
+      "folder": "effects/amp_heads",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "twin",
+      "type_id": 46,
+      "folder": "effects/amp_heads",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "ac30",
+      "type_id": 47,
+      "folder": "effects/amp_heads",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "jc120",
+      "type_id": 48,
+      "folder": "effects/amp_heads",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "jcm800",
+      "type_id": 49,
+      "folder": "effects/amp_heads",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "rectifier",
+      "type_id": 50,
+      "folder": "effects/amp_heads",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "5150",
+      "type_id": 51,
+      "folder": "effects/amp_heads",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "rotary",
+      "type_id": 52,
+      "folder": "effects/extras",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "ringmod",
+      "type_id": 53,
+      "folder": "effects/extras",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "crusher",
+      "type_id": 54,
+      "folder": "effects/extras",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "harmtrem",
+      "type_id": 55,
+      "folder": "effects/extras",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "muff",
+      "type_id": 56,
+      "folder": "effects/extras",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "boost",
+      "type_id": 57,
+      "folder": "effects/extras",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "swell",
+      "type_id": 58,
+      "folder": "effects/extras",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "cali_eq",
+      "type_id": 59,
+      "folder": "effects/cali_eq",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "pingpong",
+      "type_id": 60,
+      "folder": "effects/pingpong",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "sl100",
+      "type_id": 61,
+      "folder": "effects/sl100",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "sd1",
+      "type_id": 62,
+      "folder": "effects/drives2",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "mt2",
+      "type_id": 63,
+      "folder": "effects/drives2",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "hm2",
+      "type_id": 64,
+      "folder": "effects/drives2",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "fz2",
+      "type_id": 65,
+      "folder": "effects/drives2",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "bass",
+      "type_id": 66,
+      "folder": "effects/bass",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "wah",
+      "type_id": 67,
+      "folder": "effects/wah",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "shimmer",
+      "type_id": 68,
+      "folder": "effects/shimmer",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "tape_sat",
+      "type_id": 69,
+      "folder": "effects/tape_sat",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "freeze",
+      "type_id": 70,
+      "folder": "effects/freeze",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "reverse",
+      "type_id": 71,
+      "folder": "effects/reverse",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "lofi",
+      "type_id": 72,
+      "folder": "effects/lofi",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "verbity2",
+      "type_id": 73,
+      "folder": "effects/verbity2",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "duckverb",
+      "type_id": 74,
+      "folder": "effects/duckverb",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "clearcoat",
+      "type_id": 75,
+      "folder": "effects/clearcoat",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "clipper",
+      "type_id": 76,
+      "folder": "effects/clipper",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "doubler",
+      "type_id": 77,
+      "folder": "effects/doubler",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "linesel",
+      "type_id": 78,
+      "folder": "effects/linesel",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "rainsel",
+      "type_id": 79,
+      "folder": "effects/rainsel",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "dualecho",
+      "type_id": 80,
+      "folder": "effects/dualecho",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "octavia",
+      "type_id": 81,
+      "folder": "effects/octavia",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "slicer",
+      "type_id": 82,
+      "folder": "effects/slicer",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "opto",
+      "type_id": 83,
+      "folder": "effects/opto",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "split",
+      "type_id": 84,
+      "folder": "effects/split",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "bassamp",
+      "type_id": 85,
+      "folder": "effects/bassamp",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "suboct",
+      "type_id": 86,
+      "folder": "effects/suboct",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "basswah",
+      "type_id": 87,
+      "folder": "effects/basswah",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "timmy",
+      "type_id": 88,
+      "folder": "effects/timmy",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "deess",
+      "type_id": 89,
+      "folder": "effects/voice",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "exciter",
+      "type_id": 90,
+      "folder": "effects/voice",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "stutter",
+      "type_id": 91,
+      "folder": "effects/stutter",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "tapestop",
+      "type_id": 92,
+      "folder": "effects/tapestop",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "glitch",
+      "type_id": 93,
+      "folder": "effects/glitch",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "fracture",
+      "type_id": 94,
+      "folder": "effects/fracture",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "autopan",
+      "type_id": 95,
+      "folder": "effects/autopan",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "pitchdly",
+      "type_id": 96,
+      "folder": "effects/pitchdly",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "ricochet",
+      "type_id": 97,
+      "folder": "effects/ricochet",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "filtramp",
+      "type_id": 98,
+      "folder": "effects/filtramp",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "havoc",
+      "type_id": 99,
+      "folder": "effects/havoc",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "bassdrv",
+      "type_id": 100,
+      "folder": "effects/bassdrv",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "freqout",
+      "type_id": 101,
+      "folder": "effects/freqout",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "point",
+      "type_id": 102,
+      "folder": "effects/point",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "gatelope",
+      "type_id": 103,
+      "folder": "effects/gatelope",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "powersag",
+      "type_id": 104,
+      "folder": "effects/powersag",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "nasty",
+      "type_id": 105,
+      "folder": "effects/nasty",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "ensemble",
+      "type_id": 106,
+      "folder": "effects/ensemble",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "flutter",
+      "type_id": 107,
+      "folder": "effects/flutter",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "formant",
+      "type_id": 108,
+      "folder": "effects/formant",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "antdly",
+      "type_id": 109,
+      "folder": "effects/antdly",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "steps",
+      "type_id": 110,
+      "folder": "effects/steps",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "synth",
+      "type_id": 111,
+      "folder": "effects/synth",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "whammy",
+      "type_id": 112,
+      "folder": "effects/whammy",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "grain",
+      "type_id": 113,
+      "folder": "effects/grain",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "pad",
+      "type_id": 114,
+      "folder": "effects/pad",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "harmny",
+      "type_id": 115,
+      "folder": "effects/harmny",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "basseq",
+      "type_id": 116,
+      "folder": "effects/basseq",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "bp_chorus",
+      "type_id": 117,
+      "folder": "effects/blackpill",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "bp_flanger",
+      "type_id": 118,
+      "folder": "effects/blackpill",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "bp_vibrato",
+      "type_id": 119,
+      "folder": "effects/blackpill",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "bp_tremolo",
+      "type_id": 120,
+      "folder": "effects/blackpill",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "bp_delay",
+      "type_id": 121,
+      "folder": "effects/blackpill",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "fold",
+      "type_id": 122,
+      "folder": "effects/openfx",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "spiral",
+      "type_id": 123,
+      "folder": "effects/openfx",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "chop",
+      "type_id": 124,
+      "folder": "effects/openfx",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "solar",
+      "type_id": 125,
+      "folder": "effects/openfx",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "lofi_delay",
+      "type_id": 126,
+      "folder": "effects/openfx",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "ringd",
+      "type_id": 127,
+      "folder": "effects/openfx",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "sweepd",
+      "type_id": 128,
+      "folder": "effects/openfx",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "iced",
+      "type_id": 129,
+      "folder": "effects/openfx",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "mzeco",
+      "type_id": 130,
+      "folder": "effects/mz",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "mzhq",
+      "type_id": 131,
+      "folder": "effects/mz",
+      "status": "implemented",
+      "physical": "not qualified"
+    },
+    {
+      "id": "mzultra",
+      "type_id": 132,
+      "folder": "effects/mz",
+      "status": "implemented",
+      "physical": "not qualified"
+    }
+  ]
+}
