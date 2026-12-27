@@ -8,7 +8,10 @@
 | --- | --- | --- |
 | Прошивка GP-5 | [**R19 · полный BIN**](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/releases/download/FX131-R19-limin/Frost-RU-FX131-R19-full-limin.bin) | Заводская прошивка, FX84, FX87, FX131 до R16.2 включительно или неизвестная версия DSP. Включает контроллер, DSP и DSP-data. |
 | Только контроллер | [**R19 · контроллер**](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/releases/download/FX131-R19-limin/Frost-RU-FX131-R19-controller-limin.bin) | Для FX131 с уже установленным экономичным DSP R16.3, включая сборки R17 и R18. |
-| Редактор Android | [**Frost Remote 1.4.0 · APK**](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/releases/download/Remote-1.4.0/Frost-Remote-1.4.0.apk) | Android 6.0 и новее. Подпись совпадает с публичной 1.3.1. |
+| Редактор для FX131 | [**Frost Remote 1.4.0 · APK**](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/releases/download/Remote-1.4.0/Frost-Remote-1.4.0.apk) | Android 6.0 и новее. Подпись совпадает с публичной 1.3.1. |
+| Remote для FX134 R21 / R21.1 | [**Frost Remote R21 1.5.0 · APK**](https://raw.githubusercontent.com/lmarkdemon-cmyk/Frost-RU-GP5/refs/heads/remote-r21-1.5.0/downloads/Frost-Remote-R21-1.5.0.apk) | 134 эффекта, CTL A–D для каждого пресета, демобанк №37–45. [Описание, совместимость и исходники](https://github.com/lmarkdemon-cmyk/Frost-RU-GP5/tree/remote-r21-1.5.0) |
+
+**Remote R21** устанавливается рядом с Remote 1.4 из-за другой подписи. Оба редактора поддерживают FX131 R19. Новые эффекты требуют прошивки FX134, а группы A–D — R21 или R21.1. Установка APK не меняет прошивку GP-5.
 
 Для обновления педали выбери **один BIN**. Если сомневаешься в версии DSP, используй полный. На экране системы после установки появится **FX131 RU R19**. Установщик может показывать базовую версию Frost 0.3.0.
 
